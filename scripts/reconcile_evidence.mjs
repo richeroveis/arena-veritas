@@ -35,8 +35,11 @@ async function view(hash) {
 
 let nonFinalized = 0;
 for (const tx of ev.transactions ?? []) {
+  const hash = tx.hash || tx.tx;
+  tx.hash = hash;
+  tx.tx = hash;
   try {
-    const v = await view(tx.hash);
+    const v = await view(hash);
     tx.explorer = { ...tx.explorer, ...v };
     tx.status = v.explorer_status ?? tx.status;
     if (String(tx.status).toUpperCase() !== "FINALIZED") nonFinalized++;

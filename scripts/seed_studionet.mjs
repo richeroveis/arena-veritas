@@ -19,7 +19,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, "..");
 dotenv.config({ path: path.join(root, ".env") });
 
-const ADDRESS = process.env.CONTRACT_ADDRESS || "0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058";
+const ADDRESS = process.env.CONTRACT_ADDRESS || "0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4";
 const RAW = "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence";
 const EXPLORER = "https://studio.genlayer.com/api/explorer/transactions/";
 

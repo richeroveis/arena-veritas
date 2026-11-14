@@ -51,7 +51,7 @@ FOG = (178, 192, 214)
 WHITE = (232, 240, 238)
 AMBER = (251, 191, 36)
 
-CONTRACT = "0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058"
+CONTRACT = "0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4"
 EXPLORER = "explorer-studio.genlayer.com"
 
 FONTS = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")

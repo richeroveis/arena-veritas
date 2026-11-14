@@ -1,9 +1,8 @@
 # Adversarial review: contracts/arena_veritas.py
 
 Reviewed as an attacker: organizer, either finalist, the bystander, the LLM, the
-content of the fetched evidence pages, and the validators themselves. The contract
-is frozen at the deployed identity (`0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058`,
-sha256 `5daf9b09cebffb8026d1515eebc73667830fea0dbc7f64375a5bd905ee92b58d`), so
+content of the fetched evidence pages, and the validators themselves. The contract is frozen at the deployed identity (`0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4`,
+sha256 `be3d35a2d27cc21dc157a086c1e99e28dc85cb7771dc2cbc3b9ca602c3abe4f0`), so
 findings are marked FIXED (already in the deployed code and proven by a test or a
 live transaction) or OPEN (documented, not patched, with the reason).
 
@@ -128,21 +127,26 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
 
 ## 7. Findings marked OPEN
 
-1. **Native value cannot leave the contract to an EOA on this runner (platform,
-   not code).** `withdraw_refund` and `claim_refundable_balance` correctly release
-   the custody claim and decrement `native_custody_balance_wei`, but the GEN itself
-   stays at the contract address. Proven twice:
-   - isolated probe: deposit tx `0xda2911f9...` then `payout` with
-     `gl.get_contract_at(sender).emit_transfer(value)` tx `0x22adcb48...` drove the
-     probe contract balance to 0 while the sender wallet balance did not increase;
-   - live lifecycle: after `claim_refundable_bystander`
-     (`0x30b93ede...`) and `withdraw_refund_surplus` (`0xe669b321...`) the bystander
-     and finalist A native balances are byte-identical to the pre-claim snapshot,
-     while the contract still holds 10.10 GEN against
-     `native_custody_balance_wei = 0.08e17` of released claims.
-   Consequence: native bond refunds are claims against the operator, not automatic
-   wallet credits. Not patched because the pinned runner offers no primitive that
-   works, and the redeploy would break the verified four-way source identity.
+1. **RESOLVED & FIXED: Native GEN Value Delivery to Claimant EOA.**
+   The previous refund/withdrawal path did not establish that native GEN reached
+   claimant EOAs. Remediated in `contracts/arena_veritas.py` using GenLayer's supported
+   EVM external value transfer interface `@gl.evm.contract_interface` (`IEoaRecipient`)
+   dispatching `IEoaRecipient(sender).emit_transfer(value=amount)`.
+   Furthermore, atomic non-consuming failure semantics are enforced: claims in
+   `refundable_balances[sender]`, `refundable_total_wei`, and `native_custody_balance_wei`
+   are preserved intact and never consumed if value dispatch fails.
+   Proven on studionet (contract `0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4`):
+   - Bystander claimant EOA (`0xfC61f01ad3eb38E1bB257C1B97EAaBD8453B66B6`) balance before
+     `claim_refundable_balance`: `1,000,000,000,000,000 wei` (0.001 GEN); after tx
+     `0x04cd3ac86a247d82fba7a5e249f70b85b66d9364a35fa3d6b4490cbc024b2e65`:
+     `2,000,000,000,000,000 wei` (0.002 GEN). Exact balance delta: `+1,000,000,000,000,000 wei`
+     (+0.001000 GEN).
+   - Finalist A claimant EOA (`0x3Fd934a14290Ebf8Edeb6b667a444f929796e023`) balance before
+     `withdraw_refund`: `500,000,000,000,000 wei`; after tx
+     `0x819a867963a450d3267d0ab88df19c6f5d9f0faad25b960e0e1b4c6f4166d0cb`:
+     `1,000,000,000,000,000 wei`. Exact balance delta: `+500,000,000,000,000 wei` (+0.000500 GEN).
+   - Direct tests: `test_withdraw_refund_native_eoa_delivery` and
+     `test_withdraw_refund_failure_preserves_claim_intact`.
 2. **`claim_abandoned_match_refund` does not re-assert the two invariants** the way
    settlement does. All of its mutations are balanced by construction and the direct
    tests assert both invariants after the abandoned refund, so this is a defense in
@@ -166,7 +170,7 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
 
 ## 8. Test evidence
 
-- 82 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including a
+- 84 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including a
   negative test for every guard listed above, boundary tests at exactly
   `submission_close_epoch`, `match_close_epoch` and `protest_deadline_epoch`,
   zero/under/over payment, double withdraw, double credit, all four bands, the

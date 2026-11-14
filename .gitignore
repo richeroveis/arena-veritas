@@ -25,6 +25,9 @@ artifacts/
 # Node / build
 node_modules/
 dist/
+dist
+frontend/dist/
+frontend/dist
 
 # OS / editor
 .DS_Store
@@ -36,3 +39,4 @@ Thumbs.db
 
 # local bisect probes (studionet diagnostics, not part of the submission)
 probes/
+probes

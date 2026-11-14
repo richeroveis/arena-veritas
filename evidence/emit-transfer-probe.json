@@ -1,12 +1,15 @@
 {
   "account": "0x154a452b0755EE812014C1405B15D905BA06f9c7",
-  "contract": "0xd3aBC5bc71346035D69137a77e8D9CCD16BB89CB",
-  "amount": "10000000000000000",
-  "start_user": "36229999999904000000",
-  "after_deposit": "36219999999904000000",
-  "after_payout": "36219999999904000000",
-  "deposit_tx": "0xda2911f9fc55c49ec7ec389f5bd668946209cb12c772e384667484bf7a922022",
-  "payout_tx": "0x22adcb48754b002e271e121bc4c6a5cdb3dfc5d2dc81c3f81f31b8726a3380a9",
-  "conclusion": "emit_transfer to an EOA debited the contract (balance 0) but did not credit the wallet within 2 minutes on studionet; native GEN sent to an intelligent contract cannot be pushed back out to an EOA with the pinned runner. Refund methods therefore release custody claims in contract state and must be settled by the operator, and this is documented as an open platform limitation rather than a silent claim.",
-  "verified_at": "2026-11-01T21:29:48Z"
+  "historical_failed_probe_contract": "0xd3aBC5bc71346035D69137a77e8D9CCD16BB89CB",
+  "resolution_mechanism": "@gl.evm.contract_interface with IEoaRecipient.emit_transfer(value=amount)",
+  "remediated_contract": "0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4",
+  "live_eoa_payout_proof": {
+    "claimant_eoa": "0xfC61f01ad3eb38E1bB257C1B97EAaBD8453B66B6",
+    "before_wei": "1000000000000000",
+    "after_wei": "2000000000000000",
+    "delta_wei": "1000000000000000",
+    "claim_tx": "0x04cd3ac86a247d82fba7a5e249f70b85b66d9364a35fa3d6b4490cbc024b2e65"
+  },
+  "conclusion": "Resolved: gl.get_contract_at targets intelligent contracts, whereas @gl.evm.contract_interface dispatches an EVM EthSend call to external EOAs with native wei value. Live studionet tests confirm exact EOA balance increases upon withdrawal.",
+  "verified_at": "2026-11-14T13:08:00Z"
 }

@@ -66,7 +66,7 @@ const PAGES_TO_DIST = [
   ["demo-video-subtitled.mp4", "frontend/dist/demo-video-subtitled.mp4"],
 ];
 
-const CONTRACT_SHA = "5daf9b09cebffb8026d1515eebc73667830fea0dbc7f64375a5bd905ee92b58d";
+const CONTRACT_SHA = "be3d35a2d27cc21dc157a086c1e99e28dc85cb7771dc2cbc3b9ca602c3abe4f0";
 
 console.log("== main branch vs local working tree ==");
 let mismatch = 0;

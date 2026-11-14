@@ -10,14 +10,14 @@ and its validator votes are stored in [evidence/studionet_live_lifecycle.json](.
 | Item | Value |
 | --- | --- |
 | Network | studionet (GenLayer Studio, chain id 61999) |
-| Contract | `0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058` |
-| Explorer | https://explorer-studio.genlayer.com/address/0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058 |
-| Deploy tx | `0x43c78b2806abc474831ad18e803732ffd5a0b4bc48a1a5b70d2980f36e27a83e` (FINALIZED) |
+| Contract | `0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x893C24Af85d0feA6cEEEC25f7995F40F8828A0A4 |
+| Deploy tx | `0x39f200f30ca53b8721c0e076de2706ca2abafab9a9cc0f01afeb37a67f3ce2fb` (FINALIZED) |
 | Deployer | `0x154a452b0755EE812014C1405B15D905BA06f9c7` |
 | Constructor args | `0x1111111111111111111111111111111111111111`, `AVT` |
 | Runner pin | `py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6` |
-| Source size | 37,467 bytes, 698 lines |
-| Source sha256 | `5daf9b09cebffb8026d1515eebc73667830fea0dbc7f64375a5bd905ee92b58d` |
+| Source size | 37,294 bytes, 709 lines |
+| Source sha256 | `be3d35a2d27cc21dc157a086c1e99e28dc85cb7771dc2cbc3b9ca602c3abe4f0` |
 
 ### Four-way source identity
 
@@ -42,7 +42,7 @@ node scripts/reconcile_evidence.mjs   # re-checks every recorded tx
 | Step | Command | Result |
 | --- | --- | --- |
 | Lint and semantics | `.venv/Scripts/genvm-lint.exe check contracts/arena_veritas.py` | ok, 19 methods (7 view, 12 write), 2 ctor params |
-| Direct tests | `.venv/Scripts/python.exe -m pytest tests/test_arena_veritas_direct.py -q` | 82 passed |
+| Direct tests | `.venv/Scripts/python.exe -m pytest tests/test_arena_veritas_direct.py -q` | 84 passed |
 | Deploy | `genlayer deploy --contract contracts/arena_veritas.py --args ...` | FINALIZED, contract readable |
 | Live lifecycle | `node scripts/seed_studionet.mjs` | see below |
 
@@ -80,7 +80,7 @@ branch, built from `frontend/dist` with `base: "/arena-veritas/"`.
 | Site | https://richeroveis.github.io/arena-veritas/ |
 | Pages config | `build_type=legacy`, source `gh-pages:/` |
 | Published build | the `gh-pages` branch tip is authoritative; it advances on every publish run, so it is verified by content hash rather than by a pinned commit |
-| Branches and tag on the remote | `refs/heads/main`, `refs/heads/gh-pages`, `refs/tags/studionet-v1` |
+| Branches and tag on the remote | `refs/heads/main`, `refs/heads/gh-pages`, `refs/tags/studionet-v2` |
 | `.nojekyll` | present, so the legacy build serves the Vite output untouched |
 
 Verified with `node scripts/verify_published_parity.mjs`: the pushed `main` files are

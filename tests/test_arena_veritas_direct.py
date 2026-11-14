@@ -729,10 +729,95 @@ def test_claim_refundable_balance_full(registered, direct_vm, direct_charlie):
     with direct_vm.prank(direct_charlie):
         payable(direct_vm, 777, desk.post_competitor_bond_payable, "m1")
         res = desk.claim_refundable_balance()
-    assert res["released_wei"] == 777 and res["remaining_refundable"] == 0
+    assert res["ok"] and res["released_wei"] == 777 and res["remaining_refundable"] == 0
     summary = desk.get_custody_accounting_summary()
     assert summary["total_refunds_released_wei"] == 777
     assert summary["native_invariant_balanced"]
+
+
+def test_withdraw_refund_native_eoa_delivery(registered, direct_vm, direct_charlie):
+    """Steward mandate: prove withdraw_refund / claim_refundable_balance invokes
+    the supported EVM interface targeting claimant EOA with exact value."""
+    desk = registered[0]
+    calls = []
+
+    def hook(vm, req):
+        if "EthSend" in req:
+            calls.append(req["EthSend"])
+            return {"ok": None}
+        return None
+
+    direct_vm._gl_call_hook = hook
+    try:
+        with direct_vm.prank(direct_charlie):
+            payable(direct_vm, 500, desk.post_competitor_bond_payable, "m1")
+            sum_pre = desk.get_custody_accounting_summary()
+            res = desk.withdraw_refund(200)
+
+            # 1. Payout target verified: EthSend with value=200 to claimant EOA
+            assert len(calls) == 1
+            assert calls[0]["value"] == 200
+            assert str(calls[0]["address"]).lower() == str(direct_charlie).lower()
+            assert calls[0]["calldata"] == b""
+
+            # 2. State accounting verified: decrements claims and custody by exact amount
+            assert res["ok"] is True and res["released_wei"] == 200 and res["remaining_refundable"] == 300
+            assert desk.get_refundable_balance(direct_charlie) == 300
+            sum_post = desk.get_custody_accounting_summary()
+            assert sum_post["native_custody_balance_wei"] == sum_pre["native_custody_balance_wei"] - 200
+            assert sum_post["refundable_total_wei"] == sum_pre["refundable_total_wei"] - 200
+            assert sum_post["total_refunds_released_wei"] == sum_pre["total_refunds_released_wei"] + 200
+            assert sum_post["native_invariant_balanced"]
+
+            # Claim remainder via claim_refundable_balance
+            res2 = desk.claim_refundable_balance()
+            assert len(calls) == 2
+            assert calls[1]["value"] == 300
+            assert str(calls[1]["address"]).lower() == str(direct_charlie).lower()
+            assert res2["released_wei"] == 300 and res2["remaining_refundable"] == 0
+            assert desk.get_refundable_balance(direct_charlie) == 0
+    finally:
+        direct_vm._gl_call_hook = None
+
+
+def test_withdraw_refund_failure_preserves_claim_intact(registered, direct_vm, direct_charlie):
+    """Steward mandate: prove claim is NEVER consumed if native delivery fails."""
+    desk = registered[0]
+
+    def failing_hook(vm, req):
+        if "EthSend" in req:
+            raise RuntimeError("simulated external EVM transfer failure")
+        return None
+
+    direct_vm._gl_call_hook = failing_hook
+    try:
+        with direct_vm.prank(direct_charlie):
+            payable(direct_vm, 500, desk.post_competitor_bond_payable, "m1")
+            claim_pre = desk.get_refundable_balance(direct_charlie)
+            assert claim_pre == 500
+            sum_pre = desk.get_custody_accounting_summary()
+
+            # Withdrawal call fails due to external delivery error
+            with direct_vm.expect_revert("native transfer failed"):
+                desk.withdraw_refund(200)
+
+            # Claim and custody MUST be preserved 100% intact
+            assert desk.get_refundable_balance(direct_charlie) == 500
+            sum_mid = desk.get_custody_accounting_summary()
+            assert sum_mid["refundable_total_wei"] == sum_pre["refundable_total_wei"]
+            assert sum_mid["native_custody_balance_wei"] == sum_pre["native_custody_balance_wei"]
+            assert sum_mid["total_refunds_released_wei"] == sum_pre["total_refunds_released_wei"]
+            assert sum_mid["native_invariant_balanced"]
+
+            # Now restore working delivery: full balance remains claimable
+            direct_vm._gl_call_hook = lambda vm, req: {"ok": None} if "EthSend" in req else None
+            res = desk.claim_refundable_balance()
+            assert res["ok"] is True
+            assert res["released_wei"] == 500
+            assert res["remaining_refundable"] == 0
+            assert desk.get_refundable_balance(direct_charlie) == 0
+    finally:
+        direct_vm._gl_call_hook = None
 
 
 def test_last_payable_rejection_recorded_and_cleared(registered, direct_vm, direct_charlie):

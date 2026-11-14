@@ -3,10 +3,8 @@ from dataclasses import dataclass
 
 from genlayer import *
 
-# ArenaVeritas: AI-verified esports/speedrun integrity settlement desk.
-# AVT prize custody vault, native anti-cheat bonds, protest challenge window,
-# 4 consensus verdict bands, zero-winner/timeout refunds. Funded payables never
-# revert: failures on value-bearing calls credit refundable_balances instead.
+# ArenaVeritas: AI-verified esports/speedrun integrity settlement desk on GenLayer.
+# AVT prize custody vault, native anti-cheat bonds, EVM native claimant payouts.
 
 BAND_VERIFIED = "VERIFIED_CHAMPION_PAYOUT"
 BAND_SPLIT = "SPLIT_DRAW_SETTLEMENT"
@@ -57,14 +55,14 @@ COMPARATIVE_PRINCIPLE = (
 
 
 def _quantize_bps(raw: int) -> int:
-    """Snap onto the discrete 500 bps grid, clamped to 0..10000."""
+    """Snap onto discrete 500 bps grid."""
     raw = max(0, min(raw, BPS_MAX))
     remainder = raw % BPS_GRID_STEP
     return min(raw + BPS_GRID_STEP - remainder if remainder * 2 >= BPS_GRID_STEP else raw - remainder, BPS_MAX)
 
 
 def _days_from_civil(year: int, month: int, day: int) -> int:
-    """Deterministic days-since-epoch (Hinnant civil algorithm, int only)."""
+    """Hinnant civil algorithm (int only)."""
     shifted = year - (1 if month <= 2 else 0)
     era = (shifted if shifted >= 0 else shifted - 399) // 400
     yoe = shifted - era * 400
@@ -73,7 +71,7 @@ def _days_from_civil(year: int, month: int, day: int) -> int:
 
 
 def _parse_iso_epoch(stamp: str) -> int:
-    """Parse ISO-8601 datetime to unix epoch, fail closed on malformed input."""
+    """Parse ISO-8601 to epoch."""
     if not isinstance(stamp, str) or len(stamp) < 19:
         raise gl.vm.UserError(f"{ERROR_EXPECTED} bad datetime stamp")
     body, sep = stamp, ""
@@ -107,7 +105,7 @@ def _parse_iso_epoch(stamp: str) -> int:
 
 
 def _derive_band(integrity_q: int, anomaly_q: int, technical_draw: bool, rule_violation: bool, cheat_confirmed: bool) -> str:
-    """Deterministic mapping from quantized evidence to one verdict band."""
+    """Map evidence to verdict band."""
     if technical_draw: return BAND_SPLIT
     if cheat_confirmed or anomaly_q >= CHEAT_ANOMALY_THRESHOLD_BPS: return BAND_CHEAT
     if integrity_q >= CHAMPION_INTEGRITY_FLOOR_BPS and anomaly_q <= CHAMPION_ANOMALY_CEILING_BPS and not rule_violation:
@@ -116,7 +114,7 @@ def _derive_band(integrity_q: int, anomaly_q: int, technical_draw: bool, rule_vi
 
 
 def _derive_payouts(band: str, prize: int, bond: int) -> tuple[int, int, int]:
-    """(champion, runner_up, bond_slash) derived exactly from the band."""
+    """Derive payouts from band."""
     if band == BAND_VERIFIED: return prize, 0, 0
     if band == BAND_SPLIT: return prize // 2, prize - prize // 2, 0
     if band == BAND_VIOLATION: return prize * VIOLATION_CHAMPION_SHARE_BPS // 10000, 0, bond * RULE_VIOLATION_BOND_SLASH_BPS // 10000
@@ -131,7 +129,7 @@ def _valid_url(target: str) -> bool:
 
 
 def _coerce_bps(raw: object, field: str) -> int:
-    """Fail-closed numeric coercion for LLM-extracted bps values."""
+    """Coerce bps value."""
     try:
         text = str(raw).strip().replace("%", "")
         dot = text.find(".")
@@ -194,13 +192,24 @@ class MatchRecord:
 
 @gl.evm.contract_interface
 class IAVTCustodyToken:
-    """EVM face of the external AVT custody token for cross-checking."""
+    """EVM AVT token interface."""
 
     class View:
         def balanceOf(self, holder: Address, /) -> u256: ...
 
     class Write:
         def transfer(self, to: Address, amount: u256, /) -> bool: ...
+
+
+@gl.evm.contract_interface
+class IEoaRecipient:
+    """EVM EOA value-transfer interface."""
+
+    class View:
+        pass
+
+    class Write:
+        pass
 
 
 class ArenaVeritas(gl.Contract):
@@ -292,6 +301,11 @@ class ArenaVeritas(gl.Contract):
         if balance == 0: raise gl.vm.UserError(f"{ERROR_EXPECTED} no refundable balance")
         if amount == 0: amount = balance
         if amount > balance: raise gl.vm.UserError(f"{ERROR_EXPECTED} amount exceeds refundable balance")
+        if self.native_custody_balance < amount: raise gl.vm.UserError(f"{ERROR_EXPECTED} insufficient native custody balance")
+        try:
+            IEoaRecipient(sender).emit_transfer(value=amount)
+        except Exception as exc:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} native transfer failed: {exc}")
         self.refundable_balances[sender] = balance - amount
         self.refundable_total_wei -= amount
         self.native_custody_balance -= amount
@@ -465,8 +479,7 @@ class ArenaVeritas(gl.Contract):
 
     @gl.public.write
     def mark_void_no_contest(self, match_id: str) -> dict:
-        """Zero winner bracket: fewer than two bonded finalists after the
-        submission deadline; enables full escrow and bond refunds."""
+        """Mark void bracket with <2 bonded finalists."""
         rec = self._require_match(match_id)
         now = self._now()
         if rec.status not in (STATUS_OPEN, STATUS_ACTIVE): raise gl.vm.UserError(f"{ERROR_EXPECTED} bracket already decided")
@@ -622,8 +635,7 @@ class ArenaVeritas(gl.Contract):
 
     @gl.public.write
     def claim_abandoned_match_refund(self, match_id: str) -> dict:
-        """Unverified past verification_timeout_epoch, or void zero-winner
-        brackets: refund 100 percent of escrow, bonds and protest bonds."""
+        """Refund escrow and bonds on void/timeout."""
         rec = self._require_match(match_id)
         now = self._now()
         eligible = rec.status == STATUS_VOID or (now >= rec.verification_timeout_epoch and rec.status in (STATUS_OPEN, STATUS_ACTIVE))
@@ -692,7 +704,6 @@ class ArenaVeritas(gl.Contract):
 
     @gl.public.view
     def external_avt_custody_probe(self) -> dict:
-        """Probe the external AVT token balance of this IC to cross-check
-        internal custody accounting."""
+        """Probe external AVT token balance."""
         balance = IAVTCustodyToken(self.avt_token_address).view().balanceOf(gl.message.contract_address)
         return {"avt_token": str(self.avt_token_address), "external_balance": balance, "internal_vault_custody": self.vault_custody_balance}

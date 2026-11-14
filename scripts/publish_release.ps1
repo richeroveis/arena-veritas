@@ -27,8 +27,8 @@ function Show($text) { "$text" -replace [regex]::Escape($tok), "***" -replace [r
 git @GitAuth push origin main 2>&1 | ForEach-Object { Show $_ }
 "main push exit=$LASTEXITCODE"
 
-"== 2. pushing tag studionet-v1 =="
-git @GitAuth push --force origin refs/tags/studionet-v1 2>&1 | ForEach-Object { Show $_ }
+"== 2. pushing tag studionet-v2 =="
+git @GitAuth push --force origin refs/tags/studionet-v2 2>&1 | ForEach-Object { Show $_ }
 "tag push exit=$LASTEXITCODE"
 
 "== 3. publishing gh-pages from frontend/dist =="
@@ -43,7 +43,7 @@ Push-Location $stage
 git init -q -b gh-pages . 2>&1 | ForEach-Object { Show $_ }
 git add -A
 git -c user.name="tidex22" -c user.email="tidex22@users.noreply.github.com" `
-  commit -q -m "ArenaVeritas broadcast control room build for studionet-v1" 2>&1 | ForEach-Object { Show $_ }
+  commit -q -m "ArenaVeritas broadcast control room build for studionet-v2" 2>&1 | ForEach-Object { Show $_ }
 "staged files:"
 git ls-files | ForEach-Object { "  $_" }
 git @GitAuth push --force $Repo HEAD:refs/heads/gh-pages 2>&1 | ForEach-Object { Show $_ }
@@ -72,5 +72,5 @@ try {
 } catch { "pages read failed: " + (Show ($_.ErrorDetails.Message)) }
 
 "== 5. remote refs =="
-git @GitAuth ls-remote $Repo 'refs/heads/main' 'refs/heads/gh-pages' 'refs/tags/studionet-v1*' 2>&1 | ForEach-Object { Show $_ }
+git @GitAuth ls-remote $Repo 'refs/heads/main' 'refs/heads/gh-pages' 'refs/tags/studionet-v*' 2>&1 | ForEach-Object { Show $_ }
 "done"
