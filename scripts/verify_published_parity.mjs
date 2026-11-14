@@ -10,21 +10,16 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-const get = (url) =>
-  new Promise((resolve, reject) => {
-    https
-      .get(url, (res) => {
-        if (res.statusCode !== 200) {
-          res.resume();
-          resolve({ status: res.statusCode, buf: null });
-          return;
-        }
-        const d = [];
-        res.on("data", (c) => d.push(c));
-        res.on("end", () => resolve({ status: 200, buf: Buffer.concat(d) }));
-      })
-      .on("error", reject);
-  });
+const get = async (url) => {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return { status: res.status, buf: null };
+    const arr = await res.arrayBuffer();
+    return { status: res.status, buf: Buffer.from(arr) };
+  } catch (err) {
+    return { status: `ERR ${err.code || err.message}`, buf: null };
+  }
+};
 
 const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
 
