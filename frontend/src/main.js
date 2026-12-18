@@ -3,9 +3,6 @@ import {
   connectBurner, connectMetaMask, contractAddress,
 } from "./desk.js";
 
-const GRID = 500;
-const FLOOR = 8500, ANOM_CEIL = 1000, CHEAT_AT = 3000;
-
 const $ = (id) => document.getElementById(id);
 // All chain-sourced strings are organizer/validator supplied; escape before any
 // innerHTML interpolation and only allow http(s) URLs through.
@@ -27,19 +24,6 @@ function toast(msg, ok = true) {
   setTimeout(() => t.classList.add("hidden"), 6000);
 }
 
-function quantize(raw) {
-  const v = Math.max(0, Math.min(10000, Math.round(raw)));
-  const r = v % GRID;
-  return Math.min(10000, r * 2 >= GRID ? v - r + GRID : v - r);
-}
-
-function deriveBand(iq, aq, draw, viol, cheat) {
-  if (draw) return "SPLIT_DRAW_SETTLEMENT";
-  if (cheat || aq >= CHEAT_AT) return "CHEAT_DISQUALIFICATION_SLASH";
-  if (iq >= FLOOR && aq <= ANOM_CEIL && !viol) return "VERIFIED_CHAMPION_PAYOUT";
-  return "RULE_VIOLATION_PENALTY";
-}
-
 const state = { rows: [], selected: null, summary: null };
 
 async function refresh() {
@@ -54,11 +38,11 @@ async function refresh() {
   state.summary = summary;
   renderTicker();
   renderLedger();
+  renderPublicTelemetry();
   if (state.selected) {
     const row = state.rows.find((r) => r.match_id === state.selected);
     if (row) renderDocket(row);
   }
-  updateAnalyzer();
 }
 
 function renderTicker() {
@@ -81,7 +65,6 @@ function renderTicker() {
       state.selected = r.match_id;
       renderTicker();
       renderDocket(r);
-      updateAnalyzer();
     });
     host.appendChild(div);
   }
@@ -142,31 +125,35 @@ function renderDocket(row) {
   }
 }
 
-function updateAnalyzer() {
-  const frame = +$("sl-frame").value, entropy = +$("sl-entropy").value, loss = +$("sl-loss").value;
-  $("out-frame").textContent = frame;
-  $("out-entropy").textContent = entropy;
-  $("out-loss").textContent = loss;
-  const rawIntegrity = 10000 - frame * 40 - loss * 25;
-  const rawAnomaly = entropy * 45;
-  const iq = quantize(rawIntegrity), aq = quantize(rawAnomaly);
-  $("q-integrity").textContent = iq + " bps";
-  $("q-anomaly").textContent = aq + " bps";
-  const band = deriveBand(iq, aq, $("ck-draw").checked, $("ck-viol").checked, $("ck-cheat").checked);
-  const el = $("band-preview");
-  el.className = "band " + band;
-  const row = state.rows.find((r) => r.match_id === state.selected);
-  if (!row) {
-    el.textContent = "SELECT A BRACKET TO PREVIEW SETTLEMENT BAND";
-    return;
+function renderPublicTelemetry() {
+  const s = state.summary;
+  const rows = state.rows;
+  const participants = new Set();
+  const counts = { OPEN: 0, ACTIVE: 0, VERIFIED: 0, SETTLED: 0, VOID: 0, REFUNDED: 0 };
+  for (const r of rows) {
+    counts[r.status] = (counts[r.status] ?? 0) + 1;
+    for (const addr of [r.organizer, r.finalist_a, r.finalist_b, r.protestant]) {
+      if (addr && !/^0x0{40}$/i.test(String(addr))) {
+        participants.add(String(addr).toLowerCase());
+      }
+    }
   }
-  const prize = row.prize_pool_avt;
-  let desc;
-  if (band === "VERIFIED_CHAMPION_PAYOUT") desc = `100% prize (${fmt(prize)} AVT) to verified winner, full bond return`;
-  else if (band === "SPLIT_DRAW_SETTLEMENT") desc = `50/50 split (${fmt(prize / 2n)} AVT each), full bond return`;
-  else if (band === "RULE_VIOLATION_PENALTY") desc = `75% (${fmt(prize * 75n / 100n)} AVT) to compliant opponent, 25% refund to organizer, minor bond deduction`;
-  else desc = `cheater bond slashed 100% to clean opponent + protestant, prize (${fmt(prize)} AVT) to clean opponent`;
-  el.textContent = `${band} :: ${desc}`;
+  $("tel-total").textContent = String(rows.length);
+  $("tel-participants").textContent = String(participants.size);
+  $("tel-payouts").textContent = fmt(s.total_paid_out_avt) + " AVT";
+  $("tel-released").textContent = fmt(s.total_refunds_released_wei) + " wei";
+  $("tel-invariants").textContent = `${s.avt_invariant_balanced ? "AVT:OK" : "AVT:ERR"} / ${s.native_invariant_balanced ? "GEN:OK" : "GEN:ERR"}`;
+  $("st-open").textContent = String(counts.OPEN);
+  $("st-active").textContent = String(counts.ACTIVE);
+  $("st-verified").textContent = String(counts.VERIFIED);
+  $("st-settled").textContent = String(counts.SETTLED);
+  $("st-void").textContent = String(counts.VOID + counts.REFUNDED);
+  const roster = $("tel-roster");
+  if (!participants.size) {
+    roster.textContent = "No on-chain participant addresses yet.";
+  } else {
+    roster.innerHTML = [...participants].slice(0, 12).map((a) => `<span>${esc(a)}</span>`).join("");
+  }
 }
 
 async function onAction(btn) {
@@ -221,16 +208,19 @@ async function refreshWallet(address) {
   $("guard-diag").textContent = led.rejection
     ? `LAST GUARD: ${led.rejection} (credit ${fmt(led.refundable)} wei refundable)`
     : "No payable rejection recorded for this wallet.";
-  $("wallet-addr").textContent = short(address) + (window.walletSource === "burner" ? " [BURNER]" : " [MM read-only]");
+  $("wallet-addr").textContent = short(address) + (window.walletSource === "burner" ? " [BURNER]" : " [METAMASK TX-KIT]");
 }
 
 window.walletAddr = null;
 window.walletSource = null;
 
 async function boot() {
-  $("contract-link").textContent = contractAddress || "set VITE_CONTRACT_ADDRESS";
-  $("contract-link").href = contractAddress
+  const explorerUrl = contractAddress
     ? `https://explorer-studio.genlayer.com/address/${contractAddress}` : "#";
+  $("contract-link").textContent = contractAddress || "set VITE_CONTRACT_ADDRESS";
+  $("contract-link").href = explorerUrl;
+  $("tel-explorer").textContent = contractAddress ? short(contractAddress) : "set VITE_CONTRACT_ADDRESS";
+  $("tel-explorer").href = explorerUrl;
   await refresh();
   $("btn-metamask").addEventListener("click", async () => {
     try {
@@ -259,8 +249,6 @@ async function boot() {
   for (const btn of document.querySelectorAll("#action-panel .btn")) {
     btn.addEventListener("click", () => onAction(btn));
   }
-  for (const id of ["sl-frame", "sl-entropy", "sl-loss"]) $(id).addEventListener("input", updateAnalyzer);
-  for (const id of ["ck-draw", "ck-viol", "ck-cheat"]) $(id).addEventListener("change", updateAnalyzer);
   setInterval(refresh, 45000);
 }
 

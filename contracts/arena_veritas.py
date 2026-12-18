@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from genlayer import *
 
 # ArenaVeritas: AI-verified esports/speedrun integrity settlement desk.
-# AVT prize custody vault, native anti-cheat bonds, protest challenge window,
-# 4 consensus verdict bands, zero-winner/timeout refunds. Funded payables never
-# revert: failures on value-bearing calls credit refundable_balances instead.
+# Domain A: AVT prize custody vault (vault_custody_balance, token_balances,
+# transfer_tokens). Domain B: native GEN entry/protest bonds and refundable
+# balances paid to EOAs via IEoaRecipient.emit_transfer with claim preservation.
 
 BAND_VERIFIED = "VERIFIED_CHAMPION_PAYOUT"
 BAND_SPLIT = "SPLIT_DRAW_SETTLEMENT"
@@ -49,11 +49,30 @@ ERROR_TRANSIENT = "[TRANSIENT]"
 ERROR_LLM = "[LLM_ERROR]"
 
 COMPARATIVE_PRINCIPLE = (
-    "Require 100 percent exact equality on every field: verdict_band, "
-    "verified_winner_slot, quantized_integrity_baseline_bps, "
+    "Require 100 percent exact equality on every field: evidence_verification_status, "
+    "verdict_band, verified_winner_slot, quantized_integrity_baseline_bps, "
     "quantized_anomaly_bps, derived_champion_payout, derived_runner_up_payout, "
     "derived_bond_slash. Any difference means disagreement."
 )
+
+MAX_EVIDENCE_CHARS = 6000
+MIN_EVIDENCE_CHARS = 32
+
+
+def _sanitize_untrusted(raw: object, max_chars: int = MAX_EVIDENCE_CHARS) -> str:
+    """Strip prompt-injection delimiters/control chars and cap length."""
+    if not isinstance(raw, str):
+        return ""
+    cleaned = []
+    for ch in raw:
+        code = ord(ch)
+        if code < 32 and ch not in ("\n", "\t"):
+            continue
+        if ch in ("<", ">", "{", "}"):
+            continue
+        cleaned.append(ch)
+    text = "".join(cleaned).replace("</", "[/").strip()
+    return text[:max_chars]
 
 
 def _quantize_bps(raw: int) -> int:
@@ -190,6 +209,8 @@ class MatchRecord:
     protestant: Address
     protest_bond_escrow_wei: u256
     refund_claimed: bool
+    evaluated: bool
+    evidence_verification_status: str
 
 
 @gl.evm.contract_interface
@@ -201,6 +222,17 @@ class IAVTCustodyToken:
 
     class Write:
         def transfer(self, to: Address, amount: u256, /) -> bool: ...
+
+
+@gl.evm.contract_interface
+class IEoaRecipient:
+    """EVM EOA recipient interface for verifiable native GEN transfers."""
+
+    class View:
+        pass
+
+    class Write:
+        pass
 
 
 class ArenaVeritas(gl.Contract):
@@ -292,11 +324,34 @@ class ArenaVeritas(gl.Contract):
         if balance == 0: raise gl.vm.UserError(f"{ERROR_EXPECTED} no refundable balance")
         if amount == 0: amount = balance
         if amount > balance: raise gl.vm.UserError(f"{ERROR_EXPECTED} amount exceeds refundable balance")
+        if self.native_custody_balance < amount:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} insufficient native custody balance")
+        try:
+            IEoaRecipient(sender).emit_transfer(value=amount)
+        except Exception as exc:
+            raise gl.vm.UserError(f"{ERROR_EXPECTED} native transfer failed: {exc}")
         self.refundable_balances[sender] = balance - amount
         self.refundable_total_wei -= amount
         self.native_custody_balance -= amount
         self.total_refunds_released_wei += amount
         return {"ok": True, "released_wei": amount, "remaining_refundable": self.refundable_balances.get(sender, 0)}
+
+    @gl.public.write
+    def transfer_tokens(self, to: Address, amount: u256) -> dict:
+        """Domain A internal AVT custody transfer with verifiable receipt."""
+        sender = gl.message.sender_address
+        to = to if isinstance(to, Address) else Address(to)
+        if to == ZERO_ADDRESS: raise gl.vm.UserError(f"{ERROR_EXPECTED} zero address recipient")
+        if to == sender: raise gl.vm.UserError(f"{ERROR_EXPECTED} self transfer not permitted")
+        if amount == 0: raise gl.vm.UserError(f"{ERROR_EXPECTED} amount must be positive")
+        bal = self.token_balances.get(sender, 0)
+        if bal < amount: raise gl.vm.UserError(f"{ERROR_EXPECTED} insufficient AVT balance")
+        self.token_balances[sender] = bal - amount
+        self.token_balances[to] = self.token_balances.get(to, 0) + amount
+        return {
+            "ok": True, "from": str(sender), "to": str(to), "amount": amount,
+            "sender_balance": self.token_balances[sender], "recipient_balance": self.token_balances[to],
+        }
 
     @gl.public.write.payable
     def fund_prize_vault_payable(self) -> dict:
@@ -353,7 +408,7 @@ class ArenaVeritas(gl.Contract):
             prize_pool_avt, bond_required_wei, protest_bond_wei,
             sub_close, sub_close + match_window_secs, sub_close + match_window_secs + protest_window_secs,
             sub_close + match_window_secs + protest_window_secs + verification_timeout_secs,
-            0, 0, False, False, "", "", 0, 0, 0, 0, 0, False, "", ZERO_ADDRESS, 0, False,
+            0, 0, False, False, "", "", 0, 0, 0, 0, 0, False, "", ZERO_ADDRESS, 0, False, False, "",
         )
         self.match_ids_order.append(match_id)
         self.last_payable_rejection[sender] = ""
@@ -492,10 +547,12 @@ class ArenaVeritas(gl.Contract):
         a_tag, b_tag = str(rec.finalist_a), str(rec.finalist_b)
 
         def leader_fn() -> dict:
-            telemetry_page = gl.nondet.web.render(telemetry_url, mode="text")
-            rulebook_page = gl.nondet.web.render(rulebook_url, mode="text")
-            if not isinstance(telemetry_page, str) or len(telemetry_page) < 24: raise gl.vm.UserError(f"{ERROR_TRANSIENT} empty telemetry render")
-            if not isinstance(rulebook_page, str) or len(rulebook_page) < 16: raise gl.vm.UserError(f"{ERROR_TRANSIENT} empty rulebook render")
+            raw_telemetry = gl.nondet.web.render(telemetry_url, mode="text")
+            raw_rulebook = gl.nondet.web.render(rulebook_url, mode="text")
+            telemetry_page = _sanitize_untrusted(raw_telemetry, MAX_EVIDENCE_CHARS)
+            rulebook_page = _sanitize_untrusted(raw_rulebook, MAX_EVIDENCE_CHARS)
+            if len(telemetry_page) < MIN_EVIDENCE_CHARS or len(rulebook_page) < MIN_EVIDENCE_CHARS:
+                raise gl.vm.UserError(f"{ERROR_TRANSIENT} EVIDENCE_UNAVAILABLE_FAIL_CLOSED")
             prompt = (
                 "ArenaVeritas integrity desk: judge the live telemetry, replay "
                 "and bracket page against the rulebook. Return JSON: "
@@ -511,8 +568,8 @@ class ArenaVeritas(gl.Contract):
                 + " means clean champion; anomaly >= "
                 + str(CHEAT_ANOMALY_THRESHOLD_BPS) + " or cheat evidence "
                 "means disqualification.\n\n=== RULEBOOK ===\n"
-                + rulebook_page[:4000] + "\n\n=== TELEMETRY ===\n"
-                + telemetry_page[:8000] + "\n"
+                + rulebook_page + "\n\n=== TELEMETRY ===\n"
+                + telemetry_page + "\n"
             )
             analysis = gl.nondet.exec_prompt(prompt, response_format="json")
             if not isinstance(analysis, dict): raise gl.vm.UserError(f"{ERROR_LLM} LLM returned non dict")
@@ -529,20 +586,24 @@ class ArenaVeritas(gl.Contract):
                 winner_slot = raw_slot
             champion, runner, slash = _derive_payouts(band, prize, bond)
             return {
+                "evidence_verification_status": "VERIFIED_LIVE_WEB_EVIDENCE",
                 "verdict_band": band, "verified_winner_slot": winner_slot, "quantized_integrity_baseline_bps": integrity_q,
                 "quantized_anomaly_bps": anomaly_q, "derived_champion_payout": champion,
-                "derived_runner_up_payout": runner, "derived_bond_slash": slash, "reasoning": str(analysis.get("reasoning", ""))[:600],
+                "derived_runner_up_payout": runner, "derived_bond_slash": slash,
+                "reasoning": _sanitize_untrusted(analysis.get("reasoning", ""), 600),
             }
 
         verdict = gl.eq_principle.prompt_comparative(leader_fn, COMPARATIVE_PRINCIPLE)
         fresh = self.matches[mid]
         if fresh.status != STATUS_ACTIVE: raise gl.vm.UserError(f"{ERROR_EXPECTED} bracket state moved mid verify")
         fresh.status = STATUS_VERIFIED
+        fresh.evaluated = True
+        fresh.evidence_verification_status = verdict["evidence_verification_status"]
         fresh.verdict_band, fresh.verified_winner_slot = verdict["verdict_band"], verdict["verified_winner_slot"]
         fresh.quantized_integrity_baseline_bps, fresh.quantized_anomaly_bps = verdict["quantized_integrity_baseline_bps"], verdict["quantized_anomaly_bps"]
         fresh.derived_champion_payout, fresh.derived_runner_up_payout, fresh.derived_bond_slash = verdict["derived_champion_payout"], verdict["derived_runner_up_payout"], verdict["derived_bond_slash"]
         self.matches[mid] = fresh
-        return {"ok": True, "match_id": mid, "status": STATUS_VERIFIED, "verdict_band": fresh.verdict_band, "verified_winner_slot": fresh.verified_winner_slot, "quantized_integrity_baseline_bps": fresh.quantized_integrity_baseline_bps, "quantized_anomaly_bps": fresh.quantized_anomaly_bps, "protest_deadline_epoch": fresh.protest_deadline_epoch}
+        return {"ok": True, "match_id": mid, "status": STATUS_VERIFIED, "evaluated": True, "evidence_verification_status": fresh.evidence_verification_status, "verdict_band": fresh.verdict_band, "verified_winner_slot": fresh.verified_winner_slot, "quantized_integrity_baseline_bps": fresh.quantized_integrity_baseline_bps, "quantized_anomaly_bps": fresh.quantized_anomaly_bps, "protest_deadline_epoch": fresh.protest_deadline_epoch}
 
     @gl.private
     def _compute_match_settlement_view(self, rec: MatchRecord) -> dict:
@@ -565,6 +626,9 @@ class ArenaVeritas(gl.Contract):
             "champion_payout_avt": champion, "runner_up_payout_avt": runner, "bond_slash_wei": slash,
             "prize_pool_avt": rec.prize_pool_avt, "bond_a_wei": rec.bond_a_wei, "bond_b_wei": rec.bond_b_wei,
             "protest_bond_wei": rec.protest_bond_wei, "protest_filed": rec.protest_filed,
+            "protestant": str(rec.protestant),
+            "evaluated": rec.evaluated,
+            "evidence_verification_status": rec.evidence_verification_status,
             "submission_close_epoch": rec.submission_close_epoch, "match_close_epoch": rec.match_close_epoch,
             "protest_deadline_epoch": rec.protest_deadline_epoch, "verification_timeout_epoch": rec.verification_timeout_epoch,
             "derived_consistency_ok": derived_ok,
@@ -579,7 +643,7 @@ class ArenaVeritas(gl.Contract):
     def claim_tournament_settlement(self, match_id: str) -> dict:
         rec = self._require_match(match_id)
         now = self._now()
-        if rec.status != STATUS_VERIFIED: raise gl.vm.UserError(f"{ERROR_EXPECTED} bracket is not VERIFIED")
+        if rec.status != STATUS_VERIFIED or not rec.evaluated: raise gl.vm.UserError(f"{ERROR_EXPECTED} bracket is not VERIFIED")
         if now < rec.protest_deadline_epoch: raise gl.vm.UserError(f"{ERROR_EXPECTED} protest window still open, settlement locked")
         view = self._compute_match_settlement_view(rec)
         if not view["derived_consistency_ok"]: raise gl.vm.UserError(f"{ERROR_EXPECTED} derived payout drift")
@@ -642,6 +706,8 @@ class ArenaVeritas(gl.Contract):
         rec.status, rec.verdict_band, rec.refund_claimed = STATUS_REFUNDED, BAND_VOID, True
         self.matches[match_id] = rec
         self.abandoned_refund_count += 1
+        if self.vault_custody_balance != self.escrowed_prize_total_avt + self.token_ledger_total_avt: raise gl.vm.UserError(f"{ERROR_EXPECTED} AVT custody invariant broken")
+        if self.native_custody_balance != self.escrowed_bond_total_wei + self.escrowed_protest_total_wei + self.refundable_total_wei: raise gl.vm.UserError(f"{ERROR_EXPECTED} native custody invariant broken")
         return {"ok": True, "match_id": match_id, "status": STATUS_REFUNDED, "organizer_prize_refunded_avt": rec.prize_pool_avt}
 
     @gl.public.write

@@ -48,4 +48,4 @@ Custody invariants assert in the same transaction that pays out
 
 13
 00:00:46,200 --> 00:00:49,600
-ArenaVeritas on studionet  contract 0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058
+ArenaVeritas on studionet  contract 0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC

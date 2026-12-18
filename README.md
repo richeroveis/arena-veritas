@@ -12,10 +12,9 @@ consensus, and payouts only settle after the protest deadline has passed.
 | | |
 | --- | --- |
 | Live DApp | https://richeroveis.github.io/arena-veritas/ |
-| Contract (studionet 61999) | `0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058` |
-| Explorer | https://explorer-studio.genlayer.com/address/0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058 |
-| Deploy tx (FINALIZED) | `0x43c78b2806abc474831ad18e803732ffd5a0b4bc48a1a5b70d2980f36e27a83e` |
-| Contract sha256 | `5daf9b09cebffb8026d1515eebc73667830fea0dbc7f64375a5bd905ee92b58d` |
+| Contract (studionet 61999) | `0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC |
+| Contract sha256 | `cbee59d5cd44b2cc72b4894670f7156bb88d409e74bed1ea7ce65121179241a7` |
 | Runner pin | `py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6` |
 | Live lifecycle evidence | [evidence/studionet_live_lifecycle.json](evidence/studionet_live_lifecycle.json) |
 | Deployment record | [docs/deployment.md](docs/deployment.md) |
@@ -29,9 +28,7 @@ consensus, and payouts only settle after the protest deadline has passed.
 The boundary was written down before the code, because it decides the whole
 design.
 
-**Frontend owns:** rendering the bracket ticker, the frame-tick preview, wallet
-connection, and every non-authoritative convenience number. The analyzer in the
-browser is a referee preview; it is never the verdict.
+**Frontend owns:** rendering the bracket ticker, the Public On-Chain Telemetry & Analytics panel, wallet connection (Burner + MetaMask via `@genlayer/transaction-kit`), and fee estimation.
 
 **GenLayer contract owns:** the prize custody vault, native bond escrow, the
 protest window, the verdict band, the payout split, the refunds, and the

@@ -50,31 +50,30 @@
       </div>
     </section>
 
-    <!-- Pod 2: frame tick analyzer -->
-    <section class="pod" id="pod-analyzer">
-      <h2><span class="tick">02</span> FRAME-TICK &amp; REPLAY INTEGRITY ANALYZER</h2>
-      <label class="slider">FRAME-TIME VARIANCE (ms drift)
-        <input type="range" id="sl-frame" min="0" max="100" value="10" /><output id="out-frame">10</output>
-      </label>
-      <label class="slider">INPUT-TICK ENTROPY (macro signature)
-        <input type="range" id="sl-entropy" min="0" max="100" value="5" /><output id="out-entropy">5</output>
-      </label>
-      <label class="slider">SERVER PACKET LOSS (%)
-        <input type="range" id="sl-loss" min="0" max="100" value="0" /><output id="out-loss">0</output>
-      </label>
-      <div class="chks">
-        <label><input type="checkbox" id="ck-draw" /> Server interruption / dead heat verified</label>
-        <label><input type="checkbox" id="ck-viol" /> Minor rule / settings infraction</label>
-        <label><input type="checkbox" id="ck-cheat" /> Aimbot / macro / splice signature</label>
+    <!-- Pod 2: public on-chain telemetry & analytics (zero login required) -->
+    <section class="pod" id="pod-telemetry">
+      <h2><span class="tick">02</span> PUBLIC ON-CHAIN TELEMETRY &amp; ANALYTICS</h2>
+      <div class="ledger-strip">
+        <div><span class="dim">TOTAL BRACKETS</span><b id="tel-total" class="mono">--</b></div>
+        <div><span class="dim">UNIQUE PARTICIPANTS</span><b id="tel-participants" class="mono">--</b></div>
+        <div><span class="dim">SETTLED PAYOUTS</span><b id="tel-payouts" class="mono">--</b></div>
+        <div><span class="dim">REFUNDS RELEASED</span><b id="tel-released" class="mono">--</b></div>
+        <div><span class="dim">AVT / NATIVE INVARIANTS</span><b id="tel-invariants" class="mono">--</b></div>
       </div>
-      <div class="quant-readout">
-        <div>QUANTIZED INTEGRITY BASELINE <b id="q-integrity" class="mono">---- bps</b></div>
-        <div>QUANTIZED ANOMALY INDEX <b id="q-anomaly" class="mono">---- bps</b></div>
+      <h3>BRACKET STATUS DISTRIBUTION</h3>
+      <div id="tel-status-bars" class="ledger-strip">
+        <div><span class="dim">OPEN</span><b id="st-open" class="mono">0</b></div>
+        <div><span class="dim">ACTIVE</span><b id="st-active" class="mono">0</b></div>
+        <div><span class="dim">VERIFIED</span><b id="st-verified" class="mono">0</b></div>
+        <div><span class="dim">SETTLED</span><b id="st-settled" class="mono">0</b></div>
+        <div><span class="dim">VOID / REFUNDED</span><b id="st-void" class="mono">0</b></div>
       </div>
-      <div id="band-preview" class="band neutral">SELECT A BRACKET TO PREVIEW SETTLEMENT BAND</div>
-      <p class="dim tiny">Referee preview only. The authoritative verdict is produced by on-chain
-        validator consensus over the pinned telemetry and rulebook URLs (500-bps quantized grid,
-        exact-match equivalence). Preview is non-authoritative.</p>
+      <h3>VERIFIED PARTICIPANT ADDRESSES (ON-CHAIN)</h3>
+      <div id="tel-roster" class="stack mono tiny dim">Loading on-chain roster...</div>
+      <div class="field-row" style="margin-top: 10px;">
+        <span>STUDIO EXPLORER</span>
+        <b><a id="tel-explorer" class="evidence-link" target="_blank" rel="noopener">--</a></b>
+      </div>
     </section>
 
     <!-- Pod 3: equivalence + protest docket -->

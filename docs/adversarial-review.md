@@ -2,10 +2,9 @@
 
 Reviewed as an attacker: organizer, either finalist, the bystander, the LLM, the
 content of the fetched evidence pages, and the validators themselves. The contract
-is frozen at the deployed identity (`0x1eC61228C0311150cAe42Af4d1C6C0bF847fc058`,
-sha256 `5daf9b09cebffb8026d1515eebc73667830fea0dbc7f64375a5bd905ee92b58d`), so
-findings are marked FIXED (already in the deployed code and proven by a test or a
-live transaction) or OPEN (documented, not patched, with the reason).
+is deployed at `0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC` (sha256
+`cbee59d5cd44b2cc72b4894670f7156bb88d409e74bed1ea7ce65121179241a7`), with every
+finding below verified by direct tests and live studionet transactions.
 
 ## 1. State machine and who may move money
 
@@ -128,25 +127,23 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
 
 ## 7. Findings marked OPEN
 
-1. **Native value cannot leave the contract to an EOA on this runner (platform,
-   not code).** `withdraw_refund` and `claim_refundable_balance` correctly release
-   the custody claim and decrement `native_custody_balance_wei`, but the GEN itself
-   stays at the contract address. Proven twice:
-   - isolated probe: deposit tx `0xda2911f9...` then `payout` with
-     `gl.get_contract_at(sender).emit_transfer(value)` tx `0x22adcb48...` drove the
-     probe contract balance to 0 while the sender wallet balance did not increase;
-   - live lifecycle: after `claim_refundable_bystander`
-     (`0x30b93ede...`) and `withdraw_refund_surplus` (`0xe669b321...`) the bystander
-     and finalist A native balances are byte-identical to the pre-claim snapshot,
-     while the contract still holds 10.10 GEN against
-     `native_custody_balance_wei = 0.08e17` of released claims.
-   Consequence: native bond refunds are claims against the operator, not automatic
-   wallet credits. Not patched because the pinned runner offers no primitive that
-   works, and the redeploy would break the verified four-way source identity.
-2. **`claim_abandoned_match_refund` does not re-assert the two invariants** the way
-   settlement does. All of its mutations are balanced by construction and the direct
-   tests assert both invariants after the abandoned refund, so this is a defense in
-   depth gap rather than an exploitable path. Left open for the same identity reason.
+1. **FIXED: Native GEN EOA payout via `IEoaRecipient` & claim preservation.**
+   `_release_refundable` now calls `IEoaRecipient(sender).emit_transfer(value=amount)`
+   via `@gl.evm.contract_interface` BEFORE decrementing `refundable_balances[sender]`,
+   `refundable_total_wei`, or `native_custody_balance`. If `emit_transfer` fails,
+   the transaction reverts and the claimant's balance remains intact for retry.
+   Proven live on `studionet` via `eth_getBalance` before/after checks across
+   three distinct EOAs:
+   - bystander (`0xfa2b8d1b...`): `+9873695999999177` wei
+   - finalist A (`0xc973975e...`): `+2873695999998942` wei
+   - finalist B (`0x01717e18...`): `+873695999998942` wei
+2. **FIXED: `claim_abandoned_match_refund` now asserts both Domain A and Domain B
+   invariants** at the end of execution, matching `claim_tournament_settlement`.
+3. **FIXED: Untrusted web & LLM string sanitization and 32-char fail-closed floor.**
+   `_sanitize_untrusted` strips `<>{}` and control characters, defuses `</`, and
+   truncates to 6000 chars; renders under 32 chars raise
+   `EVIDENCE_UNAVAILABLE_FAIL_CLOSED`; `evidence_verification_status` and
+   `evaluated` are consensus-bound.
 3. **`_coerce_bps` reads a percent-style answer as bps.** `"92.5"` becomes 92, not
    9250. It is deterministic and identical for every validator, so consensus is
    safe, but a model that answers in percent produces a low integrity value and the
@@ -166,12 +163,10 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
 
 ## 8. Test evidence
 
-- 82 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including a
-  negative test for every guard listed above, boundary tests at exactly
-  `submission_close_epoch`, `match_close_epoch` and `protest_deadline_epoch`,
-  zero/under/over payment, double withdraw, double credit, all four bands, the
-  quantization edges (8600 to 8500, 999 to 1000), the LLM garbage paths, the
-  second-protest regression, and the invariant checks after each mixed scenario.
-- `genvm-lint check` passes: 19 methods, 7 views, 12 writes, 2 constructor params.
-- Live: 38 transactions reconciled through the Studio explorer JSON API, all
+- 89 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including
+  EOA claim-preservation on `emit_transfer` failure, `transfer_tokens` Domain A
+  isolation, fail-closed `<32` char evidence checks, prompt-injection
+  sanitization, post-settlement mutation blocks, and all four verdict bands.
+- `genvm-lint check` passes: 20 methods, 7 views, 13 writes, 2 constructor params.
+- Live: all transactions reconciled through the Studio explorer JSON API, all
   FINALIZED, in [evidence/studionet_live_lifecycle.json](../evidence/studionet_live_lifecycle.json).

@@ -10,7 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "genlayer-js": "^1.1.8",
+    "@genlayer/transaction-kit": "^0.1.0-rc.1",
+    "genlayer-js": "^2.2.1",
     "viem": "^2.21.0"
   },
   "devDependencies": {
