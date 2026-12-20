@@ -127,4 +127,88 @@ export async function act(method, args = [], value = 0n, wait = false) {
   return { hash };
 }
 
+// Defensive wei parsing helpers so missing/undefined RPC fields never throw
+// raw BigInt(undefined) TypeErrors inside click handlers or render loops.
+export function parseWei(value, fallback = 0n) {
+  if (typeof value === "bigint") return value;
+  if (value === null || value === undefined || value === "") return fallback;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || !Number.isInteger(value) || value < 0) return fallback;
+    return BigInt(value);
+  }
+  const text = String(value).trim();
+  if (!/^\d+$/.test(text)) return fallback;
+  return BigInt(text);
+}
+
+export function requirePositiveWei(value, fieldName) {
+  if (value === null || value === undefined || value === "") {
+    throw new Error(`Missing required field '${fieldName}' from contract view`);
+  }
+  const parsed = parseWei(value, -1n);
+  if (parsed <= 0n) {
+    throw new Error(`Invalid '${fieldName}' value: ${String(value)}`);
+  }
+  return parsed;
+}
+
+export function normalizeBracketRow(row) {
+  return {
+    ...row,
+    prize_pool_avt: parseWei(row?.prize_pool_avt),
+    bond_required_wei: row?.bond_required_wei === undefined || row?.bond_required_wei === null
+      ? undefined
+      : parseWei(row.bond_required_wei),
+    bond_a_wei: parseWei(row?.bond_a_wei),
+    bond_b_wei: parseWei(row?.bond_b_wei),
+    protest_bond_wei: row?.protest_bond_wei === undefined || row?.protest_bond_wei === null
+      ? undefined
+      : parseWei(row.protest_bond_wei),
+    protest_bond_escrow_wei: parseWei(row?.protest_bond_escrow_wei),
+    champion_payout_avt: parseWei(row?.champion_payout_avt),
+    runner_up_payout_avt: parseWei(row?.runner_up_payout_avt),
+    bond_slash_wei: parseWei(row?.bond_slash_wei),
+  };
+}
+
+export function buildActionRequest(actionName, row, callerAddress = "") {
+  if (!row || !row.match_id) throw new Error("Select a valid bracket first");
+  const isCaller = (addr) => Boolean(
+    callerAddress && addr && String(callerAddress).toLowerCase() === String(addr).toLowerCase(),
+  );
+  switch (actionName) {
+    case "bond":
+      return {
+        method: "post_competitor_bond_payable",
+        args: [row.match_id],
+        value: requirePositiveWei(row.bond_required_wei, "bond_required_wei"),
+      };
+    case "submit":
+      return {
+        method: "submit_tournament_telemetry",
+        args: [row.match_id, "broadcast desk replay note"],
+        value: 0n,
+      };
+    case "protest": {
+      const target = row.finalist_a && row.finalist_b
+        ? (isCaller(row.finalist_a) ? "FINALIST_B" : "FINALIST_A")
+        : "";
+      if (!target) throw new Error("Cannot determine protest target slot");
+      return {
+        method: "file_anti_cheat_protest_payable",
+        args: [row.match_id, target, "suspected input automation in finals ticks"],
+        value: requirePositiveWei(row.protest_bond_wei, "protest_bond_wei"),
+      };
+    }
+    case "verify":
+      return { method: "verify_match_telemetry", args: [row.match_id], value: 0n };
+    case "settle":
+      return { method: "claim_tournament_settlement", args: [row.match_id], value: 0n };
+    case "abandon":
+      return { method: "claim_abandoned_match_refund", args: [row.match_id], value: 0n };
+    default:
+      throw new Error(`Unknown desk action: ${actionName}`);
+  }
+}
+
 export const contractAddress = ADDRESS;

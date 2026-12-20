@@ -1,6 +1,7 @@
 import {
-  loadDeskSnapshot, loadWalletLedger, read, act,
+  loadDeskSnapshot, loadWalletLedger, act,
   connectBurner, connectMetaMask, contractAddress,
+  normalizeBracketRow, buildActionRequest, parseWei,
 } from "./desk.js";
 
 const $ = (id) => document.getElementById(id);
@@ -9,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (/^https?:\/\/[^\s"']+$/.test(String(u ?? "")) ? esc(u) : "#");
 const fmt = (v) => {
-  const n = BigInt(v ?? 0);
+  const n = parseWei(v);
   if (n === 0n) return "0";
   if (n % 10n ** 15n === 0n) return (n / 10n ** 15n) + "K";
   if (n > 10n ** 15n) return (Number(n) / 1e15).toFixed(2) + "e15";
@@ -28,13 +29,7 @@ const state = { rows: [], selected: null, summary: null };
 
 async function refresh() {
   const { leaderboard, summary } = await loadDeskSnapshot();
-  state.rows = leaderboard.map((r) => ({
-    ...r,
-    prize_pool_avt: BigInt(r.prize_pool_avt),
-    bond_a_wei: BigInt(r.bond_a_wei),
-    bond_b_wei: BigInt(r.bond_b_wei),
-    champion_payout_avt: BigInt(r.champion_payout_avt),
-  }));
+  state.rows = (leaderboard ?? []).map(normalizeBracketRow);
   state.summary = summary;
   renderTicker();
   renderLedger();
@@ -58,7 +53,7 @@ function renderTicker() {
     div.innerHTML = `
       <div><div class="title">${esc(r.title)}</div>
       <div class="meta">${esc(r.game)} // ${esc(r.match_id)} // PRIZE ${fmt(r.prize_pool_avt)} AVT //
-      BOND ${fmt(BigInt(r.bond_required_wei ?? 0))} wei // A:${short(r.finalist_a)} B:${short(r.finalist_b)}</div>
+      BOND ${fmt(r.bond_required_wei)} wei // A:${short(r.finalist_a)} B:${short(r.finalist_b)}</div>
       <div class="meta">BONDS POSTED ${fmt(r.bond_a_wei)}/${fmt(r.bond_b_wei)} ${r.protest_filed ? "// PROTEST FILED" : ""}</div></div>
       <span class="status st-${esc(r.status)}">${esc(r.status)}</span>`;
     div.addEventListener("click", () => {
@@ -160,40 +155,16 @@ async function onAction(btn) {
   const row = state.rows.find((r) => r.match_id === btn.dataset.match);
   if (!row) return;
   try {
-    let tx;
-    switch (btn.dataset.act) {
-      case "bond":
-        tx = await act("post_competitor_bond_payable", [row.match_id], BigInt(row.bond_required_wei));
-        break;
-      case "submit":
-        tx = await act("submit_tournament_telemetry", [row.match_id, "broadcast desk replay note"]);
-        break;
-      case "protest": {
-        const target = row.finalist_a && row.finalist_b
-          ? (walletIs(row.finalist_a) ? "FINALIST_B" : "FINALIST_A") : "";
-        tx = await act("file_anti_cheat_protest_payable", [row.match_id, target, "suspected input automation in finals ticks"], BigInt(row.protest_bond_wei));
-        break;
-      }
-      case "verify":
-        toast("Requesting live validator consensus over pinned evidence. This can take a minute...", true);
-        tx = await act("verify_match_telemetry", [row.match_id]);
-        break;
-      case "settle":
-        tx = await act("claim_tournament_settlement", [row.match_id]);
-        break;
-      case "abandon":
-        tx = await act("claim_abandoned_match_refund", [row.match_id]);
-        break;
+    const req = buildActionRequest(btn.dataset.act, row, window.walletAddr ?? "");
+    if (btn.dataset.act === "verify") {
+      toast("Requesting live validator consensus over pinned evidence. This can take a minute...", true);
     }
+    const tx = await act(req.method, req.args, req.value);
     toast(`${btn.dataset.act} submitted: ${typeof tx === "string" ? tx : JSON.stringify(tx)}`);
     setTimeout(refreshAndWallet, 8000);
   } catch (e) {
     toast(`${btn.dataset.act} failed: ${e?.message ?? e}`, false);
   }
-}
-
-function walletIs(addr) {
-  return wallet && addr && wallet.address.toLowerCase() === String(addr).toLowerCase();
 }
 
 async function refreshAndWallet() {
@@ -242,7 +213,7 @@ async function boot() {
   $("btn-claim-refund").addEventListener("click", async () => {
     try {
       const tx = await act("claim_refundable_balance");
-      toast("refund released: " + tx);
+      toast("refund released: " + (typeof tx === "string" ? tx : tx?.hash ?? JSON.stringify(tx)));
       await refreshAndWallet();
     } catch (e) { toast(String(e.message ?? e), false); }
   });

@@ -1,109 +1,177 @@
 {
   "project": "ArenaVeritas",
-  "contract_address": "0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC",
+  "contract_address": "0x3d0174fF74f7389c4C014706A614E14db8f456b4",
   "chain": "studionet",
   "chain_id": 61999,
-  "contract_sha256": "cbee59d5cd44b2cc72b4894670f7156bb88d409e74bed1ea7ce65121179241a7",
+  "deploy_tx": "0xdbaecee8d5d4b9e8d79f3be39731410803bd9480469a7014ed35357a99d7ee55",
+  "contract_sha256": "75ff3ff06ec73fe0952aaefe9d917609260bc398f3486ddf9326b233df7b43ff",
   "runner_pin": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6",
-  "explorer_url": "https://explorer-studio.genlayer.com/address/0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC",
+  "explorer_url": "https://explorer-studio.genlayer.com/address/0x3d0174fF74f7389c4C014706A614E14db8f456b4",
+  "leaderboard_bond_required_proof": {
+    "cs2_major_v4": {
+      "status_at_read": "OPEN",
+      "bond_required_wei": "1000000000000000"
+    },
+    "open_desk_v4": {
+      "status_at_read": "OPEN",
+      "bond_required_wei": "1000000000000000"
+    },
+    "activated_status": "ACTIVE"
+  },
   "eoa_payout_proofs": {
     "bystander": {
       "address": "0x304F6Bb2E22C7C227AFC4A78F26ae5099649B1b0",
-      "before_wei": "4979716439999997531",
-      "after_wei": "4989590135999996708",
+      "before_wei": "4979511507999995885",
+      "after_wei": "4989385203999995062",
       "delta_wei": "9873695999999177",
-      "tx": "0xfa2b8d1b279d9c3cd07f9575eadd7323211092bbf62356ade18b06a22cce1d40"
+      "tx": "0xe1c36b320d09289bdda974c333876ddebc92c698559dd0fe40e92cfa66361208"
     },
     "finalistA": {
       "address": "0xFa502b70Aca68C3a540302ba2115F3579C4cacDc",
-      "before_wei": "4944528231999995062",
-      "after_wei": "4947401927999994004",
-      "delta_wei": "2873695999998942",
-      "tx": "0xc973975eecf922a3ccc69d12eb98bc0c0d3c7536b3608cc22c7c99bfbd03cb51"
+      "before_wei": "4945744671999992358",
+      "after_wei": "4947118367999991535",
+      "delta_wei": "1373695999999177",
+      "tx": "0xb3ab2b9c6894518f4fce0006aa5a9d3a04b002956a544ab5eb110143e3d880a5"
     },
     "finalistB": {
       "address": "0x38963bB05305cC22f357Dc87ef287e6f132941A5",
-      "before_wei": "4957842743999997648",
-      "after_wei": "4958716439999996590",
-      "delta_wei": "873695999998942",
-      "tx": "0x01717e180df9d2aff2969741301cf088c1d04af61ed2cae64299b13e057aad0e"
+      "before_wei": "4957637811999995767",
+      "after_wei": "4958511507999994944",
+      "delta_wei": "873695999999177",
+      "tx": "0xd8731f12ceda6c5ac573b9621ceb11e9f09d0fbac728b4b8242d389bd38887e1"
     }
   },
   "transactions": [
     {
-      "label": "register_cs2_major",
-      "hash": "0x02ff6deef56c379ded934d16356a3bd22bb3ce4cb1ea2bfdc9aa1a0c43dad562",
+      "label": "deploy",
+      "hash": "0xdbaecee8d5d4b9e8d79f3be39731410803bd9480469a7014ed35357a99d7ee55",
       "status": "FINALIZED",
-      "consensus_status": null,
-      "distinct_results": [
-        ".>.match_close_epoch...5.match_iddcs2-major-v3.ok..protest_deadline_epoch....5.status$OPEN.submission_close_epoch...5.verification_timeout_e"
-      ]
-    },
-    {
-      "label": "register_val_void",
-      "hash": "0x61b7afc55697e32825fbb1f8c0913dc016ee79a1fa4101e9baefd610c9f3de45",
-      "status": "FINALIZED",
-      "consensus_status": null,
-      "distinct_results": [
-        ".>.match_close_epoch...5.match_id..valorant-void-v3.ok..protest_deadline_epoch....5.status$OPEN.submission_close_epoch...5.verification_time",
-        ".idle"
-      ]
-    },
-    {
-      "label": "bond_cs2_a",
-      "hash": "0x900c7c5f689d299f1fd96f90dba68b5288132546f878307a92d6a872eb5718b4",
-      "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "idle",
+        "agree",
+        "agree"
+      ],
       "distinct_results": [
         ".idle",
-        "...bond_locked_wei........ok..slotTFINALIST_A.status$OPEN.surplus_refunded_wei......"
+        ".."
       ]
     },
     {
-      "label": "bond_cs2_b",
-      "hash": "0x1b6d038cafb95682887b8d579199fc9976a923259b3638f60b6227976dae1f1c",
+      "label": "fund_prize_vault_payable",
+      "hash": "0xe83940a38c68209feb788f7bbcfbc8131425df846dab173bc7c46e1d706a98bf",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "agree",
+        "agree",
+        "idle",
+        "idle"
+      ],
       "distinct_results": [
-        "...bond_locked_wei........ok..slotTFINALIST_B.status4ACTIVE.surplus_refunded_wei.",
+        ".&.avt_balance.......avt_credited.......ok..vault_custody_balance......",
         ".idle"
       ]
     },
     {
-      "label": "bond_void_a",
-      "hash": "0xd2eb813f55ad343023a8b1a0343115f570e521a9fffac7d8071c6302adef981d",
+      "label": "register_cs2_major",
+      "hash": "0x57624845c4f2b9dbc55a2d5b5b3bdce2aeb4a23803455f17f04463deb6a52474",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "agree",
+        "agree",
+        "agree"
+      ],
       "distinct_results": [
-        "...bond_locked_wei........ok..slotTFINALIST_A.status$OPEN.surplus_refunded_wei.",
+        ".idle",
+        ".>.match_close_epoch..5.match_iddcs2-major-v4.ok..protest_deadline_epoch...5.status$OPEN.submission_close_epoch....5.verification_timeout_ep"
+      ]
+    },
+    {
+      "label": "register_open_desk",
+      "hash": "0xcbe5efa21590bdacdeeaa16ad3544b0a975895e5a9338366372eee5674a483c0",
+      "status": "FINALIZED",
+      "votes": [
+        "idle",
+        "idle",
+        "agree",
+        "agree"
+      ],
+      "distinct_results": [
+        ".idle",
+        ".>.match_close_epoch....5.match_iddopen-desk-v4.ok..protest_deadline_epoch...5.status$OPEN.submission_close_epoch...5.verification_timeout_e"
+      ]
+    },
+    {
+      "label": "bond_cs2_a_from_lb",
+      "hash": "0xdf81c2534360032f50b1b8a70d916f7397cff7de9fb3c0b0ea8b0c9e3499a6a7",
+      "status": "FINALIZED",
+      "votes": [
+        "agree",
+        "agree",
+        "idle",
+        "idle"
+      ],
+      "distinct_results": [
+        "...bond_locked_wei........ok..slotTFINALIST_A.status$OPEN.surplus_refunded_wei......",
         ".idle"
+      ]
+    },
+    {
+      "label": "bond_cs2_b_from_lb",
+      "hash": "0x11b794be721b703ca09673814eef4ac69585dd9523ab7281e103b9e0665bf40f",
+      "status": "FINALIZED",
+      "votes": [
+        "idle",
+        "agree",
+        "agree",
+        "idle"
+      ],
+      "distinct_results": [
+        ".idle",
+        "...bond_locked_wei........ok..slotTFINALIST_B.status4ACTIVE.surplus_refunded_wei."
       ]
     },
     {
       "label": "submit_telemetry_cs2_a",
-      "hash": "0x15857cdb70f840952cb2b28d90fbd6576e0422a58b3197725eef3ac3d70a7335",
+      "hash": "0x063e06e1bdc1501eec2283d77e10e5243aadd744568ad53524e65f423847c8dd",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "idle",
+        "agree",
+        "agree"
+      ],
       "distinct_results": [
-        "...match_iddcs2-major-v3.ok..slotTFINALIST_A.telemetry_submitted_a..telemetry_submitted_b.",
-        ".idle"
+        ".idle",
+        "...match_iddcs2-major-v4.ok..slotTFINALIST_A.telemetry_submitted_a..telemetry_submitted_b."
       ]
     },
     {
       "label": "soft_fail_bystander",
-      "hash": "0x4257ee9710e0412558ab1614da0fd6d90d0d6554bfe9bb0f252c84416c41b154",
+      "hash": "0xaa755750e75a7597813971c1e72f05c3d848fb6dcdf04098b3d578478ddf3a61",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "agree",
+        "idle",
+        "agree"
+      ],
       "distinct_results": [
-        "...ok..refundable_balance.......refunded_wei.......rejected_reason..caller is not a listed finalist.soft_fail.",
-        ".idle"
+        ".idle",
+        "...ok..refundable_balance.......refunded_wei.......rejected_reason..caller is not a listed finalist.soft_fail."
       ]
     },
     {
       "label": "claim_refundable_bystander",
-      "hash": "0xfa2b8d1b279d9c3cd07f9575eadd7323211092bbf62356ade18b06a22cce1d40",
+      "hash": "0xe1c36b320d09289bdda974c333876ddebc92c698559dd0fe40e92cfa66361208",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "agree",
+        "idle",
+        "agree"
+      ],
       "distinct_results": [
         ".idle",
         "...ok..released_wei.......remaining_refundable."
@@ -111,59 +179,59 @@
     },
     {
       "label": "verify_cs2_major",
-      "hash": "0x1595bfd1d2230b5633fed4d509cfd45523f5a353553f99f37f411e39c1ef15f5",
+      "hash": "0x53ea93f32e1fc9cc16fcfefdca7d8fe0fe2345379f3aa20add034f425befac2a",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "agree",
+        "agree",
+        "timeout",
+        "disagree"
+      ],
       "distinct_results": [
-        ".V.evaluated..evidence_verification_status..VERIFIED_LIVE_WEB_EVIDENCE.match_iddcs2-major-v3.ok..protest_deadline_epoch....5.quantized_anoma",
-        ".idle"
-      ]
-    },
-    {
-      "label": "mark_void_no_contest",
-      "hash": "0x11ee18fc4fc7e45f17811ddcd76b1fe5457ebba7c6c2d29f60d778f1291ebcbe",
-      "status": "FINALIZED",
-      "consensus_status": null,
-      "distinct_results": [
-        "...match_id..valorant-void-v3.ok..status$VOID",
-        ".idle"
-      ]
-    },
-    {
-      "label": "claim_abandoned_void",
-      "hash": "0x13635647759ca1d2b1c09604132a2a3cd311a4feb7e381e0acc8e6bded26ca47",
-      "status": "FINALIZED",
-      "consensus_status": null,
-      "distinct_results": [
-        ".&.match_id..valorant-void-v3.ok..organizer_prize_refunded_avt........statusDREFUNDED",
-        ".idle"
+        ".V.evaluated..evidence_verification_status..VERIFIED_LIVE_WEB_EVIDENCE.match_iddcs2-major-v4.ok..protest_deadline_epoch...5.quantized_anomal",
+        ".GenVM internal error: GenVM internal error"
       ]
     },
     {
       "label": "settle_cs2_major",
-      "hash": "0x45086c3f0f006d21c763fa406974bf2e1612c8feb7803c3bac550a721f08ed1a",
+      "hash": "0x1db93f5b66a9504163b51cd5f1a2895c3630f6efde2f28b1d0936f88f9834dc5",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "idle",
+        "idle",
+        "agree",
+        "agree"
+      ],
       "distinct_results": [
         ".idle",
-        ".6.bond_slash_wei..champion_payout_avt........match_iddcs2-major-v3.ok..status<SETTLED.verdict_band..VERIFIED_CHAMPION_PAYOUT"
+        ".6.bond_slash_wei..champion_payout_avt........match_iddcs2-major-v4.ok..status<SETTLED.verdict_band..VERIFIED_CHAMPION_PAYOUT"
       ]
     },
     {
       "label": "claim_refundable_fa",
-      "hash": "0xc973975eecf922a3ccc69d12eb98bc0c0d3c7536b3608cc22c7c99bfbd03cb51",
+      "hash": "0xb3ab2b9c6894518f4fce0006aa5a9d3a04b002956a544ab5eb110143e3d880a5",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "agree",
+        "idle",
+        "agree",
+        "agree"
+      ],
       "distinct_results": [
-        ".idle",
-        "...ok..released_wei......*.remaining_refundable."
+        "...ok..released_wei.........remaining_refundable.",
+        ".idle"
       ]
     },
     {
       "label": "claim_refundable_fb",
-      "hash": "0x01717e180df9d2aff2969741301cf088c1d04af61ed2cae64299b13e057aad0e",
+      "hash": "0xd8731f12ceda6c5ac573b9621ceb11e9f09d0fbac728b4b8242d389bd38887e1",
       "status": "FINALIZED",
-      "consensus_status": null,
+      "votes": [
+        "agree",
+        "idle",
+        "idle",
+        "agree"
+      ],
       "distinct_results": [
         "...ok..released_wei........remaining_refundable.",
         ".idle"
@@ -171,97 +239,26 @@
     }
   ],
   "final_summary": {
-    "abandoned_refund_count": 1,
+    "abandoned_refund_count": 0,
     "avt_invariant_balanced": true,
-    "escrowed_bond_total_wei": 3000000000000000,
-    "escrowed_prize_total_avt": 4000000000000000,
+    "escrowed_bond_total_wei": 0,
+    "escrowed_prize_total_avt": 2000000000000000,
     "escrowed_protest_total_wei": 0,
-    "native_custody_balance_wei": 3000000000000000,
+    "native_custody_balance_wei": 0,
     "native_invariant_balanced": true,
     "refundable_total_wei": 0,
     "settlement_count": 1,
-    "token_ledger_total_avt": 6000000000000000,
+    "token_ledger_total_avt": 8000000000000000,
     "total_paid_out_avt": 2000000000000000,
-    "total_refunds_released_wei": "24000000000000000",
+    "total_refunds_released_wei": "12500000000000000",
     "vault_custody_balance_avt": "10000000000000000",
-    "void_count": 1
+    "void_count": 0
   },
   "final_leaderboard": [
     {
       "bond_a_wei": 1000000000000000,
       "bond_b_wei": 1000000000000000,
-      "bond_slash_wei": 0,
-      "can_abandon_refund": false,
-      "can_post_bond": false,
-      "can_protest": false,
-      "can_settle": false,
-      "can_verify": true,
-      "champion_payout_avt": 0,
-      "derived_consistency_ok": true,
-      "evaluated": false,
-      "evidence_verification_status": "",
-      "finalist_a": "0xFa502b70Aca68C3a540302ba2115F3579C4cacDc",
-      "finalist_b": "0x38963bB05305cC22f357Dc87ef287e6f132941A5",
-      "game": "CS2",
-      "match_close_epoch": 1797617774,
-      "match_id": "cs2-grand-final-v3",
-      "organizer": "0x154a452b0755EE812014C1405B15D905BA06f9c7",
-      "prize_pool_avt": 2000000000000000,
-      "protest_bond_wei": 1000000000000000,
-      "protest_deadline_epoch": 1797618074,
-      "protest_filed": false,
-      "protestant": "0x0000000000000000000000000000000000000000",
-      "quantized_anomaly_bps": 0,
-      "quantized_integrity_baseline_bps": 0,
-      "rulebook_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/cs2-rulebook.html",
-      "runner_up_payout_avt": 0,
-      "status": "ACTIVE",
-      "submission_close_epoch": 1797617714,
-      "telemetry_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/cs2-telemetry.html",
-      "title": "CS2 Major Grand Final v3",
-      "verdict_band": "",
-      "verification_timeout_epoch": 1797621674,
-      "verified_winner_slot": ""
-    },
-    {
-      "bond_a_wei": 1000000000000000,
-      "bond_b_wei": 0,
-      "bond_slash_wei": 0,
-      "can_abandon_refund": false,
-      "can_post_bond": false,
-      "can_protest": false,
-      "can_settle": false,
-      "can_verify": false,
-      "champion_payout_avt": 0,
-      "derived_consistency_ok": true,
-      "evaluated": false,
-      "evidence_verification_status": "",
-      "finalist_a": "0xFa502b70Aca68C3a540302ba2115F3579C4cacDc",
-      "finalist_b": "0x38963bB05305cC22f357Dc87ef287e6f132941A5",
-      "game": "Valorant",
-      "match_close_epoch": 1797617814,
-      "match_id": "void-bracket-v3",
-      "organizer": "0x154a452b0755EE812014C1405B15D905BA06f9c7",
-      "prize_pool_avt": 2000000000000000,
-      "protest_bond_wei": 1000000000000000,
-      "protest_deadline_epoch": 1797618114,
-      "protest_filed": false,
-      "protestant": "0x0000000000000000000000000000000000000000",
-      "quantized_anomaly_bps": 0,
-      "quantized_integrity_baseline_bps": 0,
-      "rulebook_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/valorant-rulebook.html",
-      "runner_up_payout_avt": 0,
-      "status": "OPEN",
-      "submission_close_epoch": 1797617754,
-      "telemetry_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/valorant-telemetry.html",
-      "title": "Void No-Contest Bracket v3",
-      "verdict_band": "",
-      "verification_timeout_epoch": 1797621714,
-      "verified_winner_slot": ""
-    },
-    {
-      "bond_a_wei": 1000000000000000,
-      "bond_b_wei": 1000000000000000,
+      "bond_required_wei": 1000000000000000,
       "bond_slash_wei": 0,
       "can_abandon_refund": false,
       "can_post_bond": false,
@@ -275,32 +272,38 @@
       "finalist_a": "0xFa502b70Aca68C3a540302ba2115F3579C4cacDc",
       "finalist_b": "0x38963bB05305cC22f357Dc87ef287e6f132941A5",
       "game": "CS2",
-      "match_close_epoch": 1797619238,
-      "match_id": "cs2-major-v3",
+      "match_close_epoch": 1797792045,
+      "match_id": "cs2-major-v4",
       "organizer": "0x154a452b0755EE812014C1405B15D905BA06f9c7",
       "prize_pool_avt": 2000000000000000,
+      "protest_bond_escrow_wei": 0,
       "protest_bond_wei": 1000000000000000,
-      "protest_deadline_epoch": 1797619538,
+      "protest_deadline_epoch": 1797792345,
       "protest_filed": false,
+      "protest_target_slot": "",
       "protestant": "0x0000000000000000000000000000000000000000",
       "quantized_anomaly_bps": 500,
       "quantized_integrity_baseline_bps": 9000,
+      "refund_claimed": false,
       "rulebook_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/av-rulebook.html",
       "runner_up_payout_avt": 0,
       "status": "SETTLED",
-      "submission_close_epoch": 1797619178,
+      "submission_close_epoch": 1797791985,
+      "telemetry_submitted_a": true,
+      "telemetry_submitted_b": false,
       "telemetry_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/cs2-major-telemetry.html",
-      "title": "CS2 Major Grand Final v3",
+      "title": "CS2 Major Grand Final v4",
       "verdict_band": "VERIFIED_CHAMPION_PAYOUT",
-      "verification_timeout_epoch": 1797623138,
+      "verification_timeout_epoch": 1797795945,
       "verified_winner_slot": "FINALIST_A"
     },
     {
       "bond_a_wei": 0,
       "bond_b_wei": 0,
+      "bond_required_wei": 1000000000000000,
       "bond_slash_wei": 0,
       "can_abandon_refund": false,
-      "can_post_bond": false,
+      "can_post_bond": true,
       "can_protest": false,
       "can_settle": false,
       "can_verify": false,
@@ -311,26 +314,31 @@
       "finalist_a": "0xFa502b70Aca68C3a540302ba2115F3579C4cacDc",
       "finalist_b": "0x38963bB05305cC22f357Dc87ef287e6f132941A5",
       "game": "Valorant",
-      "match_close_epoch": 1797619275,
-      "match_id": "valorant-void-v3",
+      "match_close_epoch": 1797881722,
+      "match_id": "open-desk-v4",
       "organizer": "0x154a452b0755EE812014C1405B15D905BA06f9c7",
       "prize_pool_avt": 2000000000000000,
+      "protest_bond_escrow_wei": 0,
       "protest_bond_wei": 1000000000000000,
-      "protest_deadline_epoch": 1797619575,
+      "protest_deadline_epoch": 1797885322,
       "protest_filed": false,
+      "protest_target_slot": "",
       "protestant": "0x0000000000000000000000000000000000000000",
       "quantized_anomaly_bps": 0,
       "quantized_integrity_baseline_bps": 0,
+      "refund_claimed": false,
       "rulebook_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/av-rulebook.html",
       "runner_up_payout_avt": 0,
-      "status": "REFUNDED",
-      "submission_close_epoch": 1797619215,
+      "status": "OPEN",
+      "submission_close_epoch": 1797878122,
+      "telemetry_submitted_a": false,
+      "telemetry_submitted_b": false,
       "telemetry_url": "https://raw.githubusercontent.com/richeroveis/arena-veritas/main/docs/evidence/valorant-sovereign-telemetry.html",
-      "title": "Valorant Sovereign Void v3",
-      "verdict_band": "VOID_NO_CONTEST_REFUND",
-      "verification_timeout_epoch": 1797623175,
-      "verified_winner_slot": "NONE"
+      "title": "Valorant Open Desk Bracket v4",
+      "verdict_band": "",
+      "verification_timeout_epoch": 1797971722,
+      "verified_winner_slot": ""
     }
   ],
-  "updated_at": "2026-12-18T18:48:21.051Z"
+  "updated_at": "2026-12-20T18:48:08.903Z"
 }

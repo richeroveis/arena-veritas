@@ -895,3 +895,85 @@ def test_post_settlement_mutations_revert_or_soft_fail(registered4, direct_vm, d
         assert not sf["ok"] and sf["soft_fail"]
     with direct_vm.expect_revert("bracket is not VERIFIED"):
         desk.claim_tournament_settlement("m1")
+
+
+# ---------------------------------------------------------------------------
+# Regression: leaderboard & match view expose bond_required_wei and desk fields
+# ---------------------------------------------------------------------------
+DESK_REQUIRED_FIELDS = (
+    "match_id", "title", "game", "organizer", "finalist_a", "finalist_b",
+    "telemetry_url", "rulebook_url", "status", "verdict_band",
+    "verified_winner_slot", "quantized_integrity_baseline_bps",
+    "quantized_anomaly_bps", "champion_payout_avt", "runner_up_payout_avt",
+    "bond_slash_wei", "prize_pool_avt", "bond_required_wei", "bond_a_wei",
+    "bond_b_wei", "telemetry_submitted_a", "telemetry_submitted_b",
+    "protest_bond_wei", "protest_filed", "protest_target_slot",
+    "protest_bond_escrow_wei", "protestant", "refund_claimed", "evaluated",
+    "evidence_verification_status", "submission_close_epoch",
+    "match_close_epoch", "protest_deadline_epoch",
+    "verification_timeout_epoch", "derived_consistency_ok",
+    "can_post_bond", "can_verify", "can_protest", "can_settle",
+    "can_abandon_refund",
+)
+
+
+def test_leaderboard_and_match_return_bond_required_wei_across_lifecycle(registered4, direct_vm):
+    desk, res, alice, bob = registered4
+
+    # OPEN bracket
+    lb_open = desk.get_tournament_leaderboard()
+    assert len(lb_open) == 1
+    open_row = lb_open[0]
+    match_open = desk.get_match("m1")
+    for field in DESK_REQUIRED_FIELDS:
+        assert field in open_row and open_row[field] is not None, f"missing {field} in OPEN leaderboard row"
+        assert field in match_open and match_open[field] is not None, f"missing {field} in OPEN match row"
+    assert open_row["bond_required_wei"] == BOND
+    assert match_open["bond_required_wei"] == BOND
+    assert open_row["status"] == "OPEN"
+    assert open_row["can_post_bond"] is True
+
+    # Listed finalists post exact bond_required_wei returned by leaderboard -> ACTIVE
+    with direct_vm.prank(alice):
+        a_out = payable(direct_vm, open_row["bond_required_wei"], desk.post_competitor_bond_payable, open_row["match_id"])
+    assert a_out["ok"] and a_out["bond_locked_wei"] == BOND
+    with direct_vm.prank(bob):
+        b_out = payable(direct_vm, open_row["bond_required_wei"], desk.post_competitor_bond_payable, open_row["match_id"])
+    assert b_out["ok"] and b_out["status"] == "ACTIVE"
+
+    lb_active = desk.get_tournament_leaderboard()[0]
+    assert lb_active["status"] == "ACTIVE"
+    assert lb_active["bond_required_wei"] == BOND
+    assert lb_active["bond_a_wei"] == BOND and lb_active["bond_b_wei"] == BOND
+
+    # Verify + Settle -> SETTLED
+    mock_evidence(direct_vm, {"integrity_baseline_bps": 9500, "anomaly_index_bps": 0, "compliant_slot": "FINALIST_A"})
+    warp(direct_vm, iso(res["match_close_epoch"]))
+    desk.verify_match_telemetry("m1")
+    warp(direct_vm, iso(res["protest_deadline_epoch"]))
+    desk.claim_tournament_settlement("m1")
+
+    lb_settled = desk.get_tournament_leaderboard()[0]
+    assert lb_settled["status"] == "SETTLED"
+    assert lb_settled["bond_required_wei"] == BOND
+    assert lb_settled["evaluated"] is True
+    for field in DESK_REQUIRED_FIELDS:
+        assert field in lb_settled and lb_settled[field] is not None, f"missing {field} in SETTLED leaderboard row"
+
+
+def test_open_bracket_finalist_bond_activation_exact_value(desk, direct_vm, direct_alice, direct_bob):
+    custom_bond = 25 * 10**14
+    reg = payable(
+        direct_vm, PRIZE, desk.register_tournament_payable,
+        "custom-bond-m", "Custom Bond Final", "Valorant", PRIZE, custom_bond, PROTEST_BOND,
+        TELE_URL, RULES_URL, 3600, 7200, 3600, 86400, direct_alice, direct_bob,
+    )
+    assert reg["ok"]
+    row = desk.get_tournament_leaderboard()[0]
+    assert row["bond_required_wei"] == custom_bond
+    with direct_vm.prank(direct_alice):
+        r1 = payable(direct_vm, row["bond_required_wei"], desk.post_competitor_bond_payable, row["match_id"])
+    with direct_vm.prank(direct_bob):
+        r2 = payable(direct_vm, row["bond_required_wei"], desk.post_competitor_bond_payable, row["match_id"])
+    assert r1["ok"] and r2["ok"] and r2["status"] == "ACTIVE"
+    assert r1["surplus_refunded_wei"] == 0 and r2["surplus_refunded_wei"] == 0

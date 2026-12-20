@@ -27,8 +27,8 @@ function Show($text) { "$text" -replace [regex]::Escape($tok), "***" -replace [r
 git @GitAuth push origin main 2>&1 | ForEach-Object { Show $_ }
 "main push exit=$LASTEXITCODE"
 
-"== 2. pushing tag studionet-v3-v04 =="
-git @GitAuth push --force origin refs/tags/studionet-v3-v04 2>&1 | ForEach-Object { Show $_ }
+"== 2. pushing tag studionet-v4-v04 =="
+git @GitAuth push --force origin refs/tags/studionet-v4-v04 2>&1 | ForEach-Object { Show $_ }
 "tag push exit=$LASTEXITCODE"
 
 "== 3. publishing gh-pages from frontend/dist =="

@@ -2,8 +2,9 @@
 
 Reviewed as an attacker: organizer, either finalist, the bystander, the LLM, the
 content of the fetched evidence pages, and the validators themselves. The contract
-is deployed at `0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC` (sha256
-`cbee59d5cd44b2cc72b4894670f7156bb88d409e74bed1ea7ce65121179241a7`), with every
+is deployed at `0x3d0174fF74f7389c4C014706A614E14db8f456b4` (deploy tx
+`0xdbaecee8d5d4b9e8d79f3be39731410803bd9480469a7014ed35357a99d7ee55`, sha256
+`75ff3ff06ec73fe0952aaefe9d917609260bc398f3486ddf9326b233df7b43ff`), with every
 finding below verified by direct tests and live studionet transactions.
 
 ## 1. State machine and who may move money
@@ -134,9 +135,19 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
    the transaction reverts and the claimant's balance remains intact for retry.
    Proven live on `studionet` via `eth_getBalance` before/after checks across
    three distinct EOAs:
-   - bystander (`0xfa2b8d1b...`): `+9873695999999177` wei
-   - finalist A (`0xc973975e...`): `+2873695999998942` wei
-   - finalist B (`0x01717e18...`): `+873695999998942` wei
+   - bystander (`0xe1c36b32...`): `+9873695999999177` wei
+   - finalist A (`0xb3ab2b9c...`): `+1373695999999177` wei
+   - finalist B (`0xd8731f12...`): `+873695999999177` wei
+4. **FIXED: Leaderboard and match view expose `bond_required_wei` and all desk fields.**
+   `_compute_match_settlement_view` now returns `bond_required_wei`,
+   `telemetry_submitted_a`, `telemetry_submitted_b`, `protest_target_slot`,
+   `protest_bond_escrow_wei`, and `refund_claimed` alongside all existing fields.
+   The frontend (`frontend/src/desk.js`, `frontend/src/main.js`) routes all wei
+   parsing through `parseWei` / `requirePositiveWei` / `normalizeBracketRow` /
+   `buildActionRequest` so `BigInt(undefined)` can never throw. Proven by direct
+   tests, `scripts/test_frontend_desk.mjs`, and live `studionet` activation of
+   `cs2-major-v4` using the exact `bond_required_wei` returned by the leaderboard
+   (with `open-desk-v4` left OPEN for Steward testing).
 2. **FIXED: `claim_abandoned_match_refund` now asserts both Domain A and Domain B
    invariants** at the end of execution, matching `claim_tournament_settlement`.
 3. **FIXED: Untrusted web & LLM string sanitization and 32-char fail-closed floor.**
@@ -163,10 +174,15 @@ native_custody_balance_wei == escrowed_bond_total_wei + escrowed_protest_total_w
 
 ## 8. Test evidence
 
-- 89 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including
-  EOA claim-preservation on `emit_transfer` failure, `transfer_tokens` Domain A
-  isolation, fail-closed `<32` char evidence checks, prompt-injection
-  sanitization, post-settlement mutation blocks, and all four verdict bands.
+- 91 direct mode tests pass (`tests/test_arena_veritas_direct.py`), including
+  `bond_required_wei` leaderboard/match parity across OPEN/ACTIVE/SETTLED,
+  exact-value open-bracket finalist activation, EOA claim-preservation on
+  `emit_transfer` failure, `transfer_tokens` Domain A isolation, fail-closed
+  `<32` char evidence checks, prompt-injection sanitization, post-settlement
+  mutation blocks, and all four verdict bands.
+- Automated frontend desk smoke test (`scripts/test_frontend_desk.mjs`) passes:
+  confirms open leaderboard row builds `POST ANTI-CHEAT BOND` with a valid
+  `BigInt` value and zero `BigInt(undefined)` errors.
 - `genvm-lint check` passes: 20 methods, 7 views, 13 writes, 2 constructor params.
 - Live: all transactions reconciled through the Studio explorer JSON API, all
   FINALIZED, in [evidence/studionet_live_lifecycle.json](../evidence/studionet_live_lifecycle.json).

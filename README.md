@@ -12,9 +12,10 @@ consensus, and payouts only settle after the protest deadline has passed.
 | | |
 | --- | --- |
 | Live DApp | https://richeroveis.github.io/arena-veritas/ |
-| Contract (studionet 61999) | `0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC` |
-| Explorer | https://explorer-studio.genlayer.com/address/0x0e41Cc4fBB9b55a2e39f5948EC40E53C878484AC |
-| Contract sha256 | `cbee59d5cd44b2cc72b4894670f7156bb88d409e74bed1ea7ce65121179241a7` |
+| Contract (studionet 61999) | `0x3d0174fF74f7389c4C014706A614E14db8f456b4` |
+| Explorer | https://explorer-studio.genlayer.com/address/0x3d0174fF74f7389c4C014706A614E14db8f456b4 |
+| Deploy tx (FINALIZED) | `0xdbaecee8d5d4b9e8d79f3be39731410803bd9480469a7014ed35357a99d7ee55` |
+| Contract sha256 | `75ff3ff06ec73fe0952aaefe9d917609260bc398f3486ddf9326b233df7b43ff` |
 | Runner pin | `py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6` |
 | Live lifecycle evidence | [evidence/studionet_live_lifecycle.json](evidence/studionet_live_lifecycle.json) |
 | Deployment record | [docs/deployment.md](docs/deployment.md) |
