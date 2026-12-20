@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArenaVeritas // Match Integrity Desk</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="/arena-veritas/assets/index-BuUuxfOZ.js"></script>
+  <link rel="stylesheet" crossorigin href="/arena-veritas/assets/index-B1I96H2t.css">
+</head>
+<body>
+  <header class="hud">
+    <div class="brand">
+      <img src="./logo.png" alt="ArenaVeritas emblem" width="42" height="42" />
+      <div>
+        <h1>ARENA<span>VERITAS</span></h1>
+        <p class="sub">BROADCAST CONTROL ROOM // MATCH INTEGRITY SETTLEMENT DESK</p>
+      </div>
+    </div>
+    <div class="hud-right">
+      <span id="chain-badge" class="badge">STUDIONET 61999</span>
+      <span id="custody-led" class="led">VAULT --</span>
+      <button id="btn-metamask" class="btn ghost">META MASK</button>
+      <button id="btn-burner" class="btn lime">1-CLICK BURNER COMPETITOR</button>
+      <span id="wallet-addr" class="mono small"></span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Pod 1: bracket + custody ticker -->
+    <section class="pod" id="pod-brackets">
+      <h2><span class="tick">01</span> LIVE TOURNAMENT BRACKET &amp; PRIZE CUSTODY TICKER</h2>
+      <div id="bracket-list" class="stack">
+        <p class="mono dim">Synchronizing with studionet...</p>
+      </div>
+      <div class="ledger-strip">
+        <div><span class="dim">AVT VAULT</span><b id="led-vault" class="mono">--</b></div>
+        <div><span class="dim">ESCROWED PRIZES</span><b id="led-escrow" class="mono">--</b></div>
+        <div><span class="dim">BONDS LOCKED</span><b id="led-bonds" class="mono">--</b></div>
+        <div><span class="dim">SOFT-FAIL REFUNDABLE</span><b id="led-refund" class="mono">--</b></div>
+        <div><span class="dim">SETTLED / VOID / ABANDONED</span><b id="led-counts" class="mono">--</b></div>
+      </div>
+      <div class="wallet-only">
+        <span class="dim">MY CUSTODY LEDGER</span>
+        <b id="led-me-avt" class="mono">AVT --</b>
+        <b id="led-me-ref" class="mono">REFUNDABLE --</b>
+        <button id="btn-claim-refund" class="btn lime small-btn">claim_refundable_balance</button>
+      </div>
+    </section>
+
+    <!-- Pod 2: public on-chain telemetry & analytics (zero login required) -->
+    <section class="pod" id="pod-telemetry">
+      <h2><span class="tick">02</span> PUBLIC ON-CHAIN TELEMETRY &amp; ANALYTICS</h2>
+      <div class="ledger-strip">
+        <div><span class="dim">TOTAL BRACKETS</span><b id="tel-total" class="mono">--</b></div>
+        <div><span class="dim">UNIQUE PARTICIPANTS</span><b id="tel-participants" class="mono">--</b></div>
+        <div><span class="dim">SETTLED PAYOUTS</span><b id="tel-payouts" class="mono">--</b></div>
+        <div><span class="dim">REFUNDS RELEASED</span><b id="tel-released" class="mono">--</b></div>
+        <div><span class="dim">AVT / NATIVE INVARIANTS</span><b id="tel-invariants" class="mono">--</b></div>
+      </div>
+      <h3>BRACKET STATUS DISTRIBUTION</h3>
+      <div id="tel-status-bars" class="ledger-strip">
+        <div><span class="dim">OPEN</span><b id="st-open" class="mono">0</b></div>
+        <div><span class="dim">ACTIVE</span><b id="st-active" class="mono">0</b></div>
+        <div><span class="dim">VERIFIED</span><b id="st-verified" class="mono">0</b></div>
+        <div><span class="dim">SETTLED</span><b id="st-settled" class="mono">0</b></div>
+        <div><span class="dim">VOID / REFUNDED</span><b id="st-void" class="mono">0</b></div>
+      </div>
+      <h3>VERIFIED PARTICIPANT ADDRESSES (ON-CHAIN)</h3>
+      <div id="tel-roster" class="stack mono tiny dim">Loading on-chain roster...</div>
+      <div class="field-row" style="margin-top: 10px;">
+        <span>STUDIO EXPLORER</span>
+        <b><a id="tel-explorer" class="evidence-link" target="_blank" rel="noopener">--</a></b>
+      </div>
+    </section>
+
+    <!-- Pod 3: equivalence + protest docket -->
+    <section class="pod wide" id="pod-docket">
+      <h2><span class="tick">03</span> REFEREE EQUIVALENCE &amp; PROTEST DOCKET CONSOLE</h2>
+      <div class="docket-grid">
+        <div id="docket-detail" class="stack">
+          <p class="mono dim">Pick a bracket from the ticker to inspect its consensus transcript,
+            protest window and temporal gates.</p>
+        </div>
+        <div class="actions">
+          <h3>DESK ACTIONS (connected wallet)</h3>
+          <div id="action-panel" class="act-grid">
+            <button class="btn" data-act="bond" disabled>POST ANTI-CHEAT BOND</button>
+            <button class="btn" data-act="submit" disabled>SUBMIT TELEMETRY</button>
+            <button class="btn" data-act="protest" disabled>FILE ANTI-CHEAT PROTEST</button>
+            <button class="btn crimson" data-act="verify" disabled>VERIFY MATCH TELEMETRY</button>
+            <button class="btn lime" data-act="settle" disabled>CLAIM SETTLEMENT</button>
+            <button class="btn" data-act="abandon" disabled>ABANDONED MATCH REFUND</button>
+          </div>
+          <h3>SOFT-FAIL GUARD DIAGNOSTICS</h3>
+          <p id="guard-diag" class="mono dim small">No payable rejection recorded for this wallet.</p>
+          <h3>BROADCAST REEL</h3>
+          <video controls preload="metadata" src="./demo-video-subtitled.mp4"></video>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hud foot">
+    <span class="mono small">CONTRACT <a id="contract-link" class="mono" target="_blank" rel="noopener">--</a></span>
+    <span class="mono small dim">AI-verified esports, speedrun and competitive match integrity settlement on GenLayer</span>
+  </footer>
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>
